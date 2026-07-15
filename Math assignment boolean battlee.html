@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOOLEAN_BATTLE.exe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040b09;
+    --bg-panel:#071612;
+    --green:#39ff8f;
+    --green-dim:#0e5c3a;
+    --cyan:#3ad6ff;
+    --cyan-dim:#0d5a70;
+    --red:#ff4d5e;
+    --amber:#ffd166;
+    --text:#c9ffe4;
+    --line:rgba(57,255,143,0.25);
+    --glow-green: 0 0 8px rgba(57,255,143,.75), 0 0 22px rgba(57,255,143,.25);
+    --glow-cyan: 0 0 8px rgba(58,214,255,.8), 0 0 22px rgba(58,214,255,.3);
+
+    /* ---------- PASTEL ACCENT PALETTE (accents only, never replaces neon) ---------- */
+    --peach:#FFD6BA;
+    --blush:#F8C8DC;
+    --butter:#FFF3B0;
+    --sage:#CDEAC0;
+    --glow-peach: 0 0 10px rgba(255,214,186,.7), 0 0 24px rgba(255,214,186,.3);
+    --glow-blush: 0 0 10px rgba(248,200,220,.7), 0 0 24px rgba(248,200,220,.3);
+    --glow-butter: 0 0 10px rgba(255,243,176,.7), 0 0 24px rgba(255,243,176,.3);
+    --glow-sage: 0 0 10px rgba(205,234,192,.7), 0 0 24px rgba(205,234,192,.3);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);}
+  body{
+    font-family:'Share Tech Mono', monospace;
+    color:var(--text);
+    overflow-x:hidden;
+    position:relative;
+    min-height:100vh;
+  }
+  canvas#matrix{
+    position:fixed; inset:0; width:100%; height:100%;
+    z-index:0; opacity:.35;
+  }
+  .scanlines{
+    pointer-events:none; position:fixed; inset:0; z-index:5;
+    background:repeating-linear-gradient(
+      to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+      rgba(0,0,0,.18) 3px, rgba(0,0,0,0) 4px
+    );
+    mix-blend-mode:overlay;
+  }
+  .vignette{
+    pointer-events:none; position:fixed; inset:0; z-index:4;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.65) 100%);
+  }
+
+  /* ---------- FLOATING PASTEL PARTICLES (ambient background layer) ---------- */
+  #particleField{
+    pointer-events:none; position:fixed; inset:0; z-index:2; overflow:hidden;
+  }
+  .particle{
+    position:absolute; bottom:-20px; border-radius:50%;
+    opacity:.55; filter:blur(.3px);
+    animation:floatUp linear infinite;
+  }
+  @keyframes floatUp{
+    0%{ transform:translateY(0) translateX(0) scale(.8); opacity:0; }
+    10%{ opacity:.6; }
+    90%{ opacity:.5; }
+    100%{ transform:translateY(-110vh) translateX(var(--drift,20px)) scale(1.1); opacity:0; }
+  }
+
+  .wrap{
+    position:relative; z-index:10;
+    max-width:1100px; margin:0 auto; padding:28px 20px 60px;
+  }
+  header{ text-align:center; margin-bottom:26px; animation:fadeSlideIn .6s ease-out; }
+  @keyframes fadeSlideIn{
+    0%{ opacity:0; transform:translateY(-10px); }
+    100%{ opacity:1; transform:translateY(0); }
+  }
+  .eyebrow{
+    font-size:12px; letter-spacing:.35em; color:var(--cyan);
+    text-shadow:var(--glow-cyan);
+  }
+  h1{
+    font-family:'Orbitron', sans-serif;
+    font-weight:900;
+    font-size:clamp(34px,6vw,64px);
+    margin:6px 0 4px;
+    letter-spacing:2px;
+    color:var(--green);
+    text-shadow:var(--glow-green);
+    position:relative;
+    display:inline-block;
+  }
+  h1 .glitch{ position:relative; }
+  h1 .glitch::before, h1 .glitch::after{
+    content:attr(data-txt);
+    position:absolute; left:0; top:0; width:100%; overflow:hidden;
+    clip-path: inset(0 0 0 0);
+  }
+  h1 .glitch::before{ color:var(--cyan); left:2px; animation:glitchTop 4.5s infinite linear; }
+  h1 .glitch::after{ color:var(--red); left:-2px; animation:glitchBot 3.7s infinite linear; }
+  @keyframes glitchTop{
+    0%,92%,100%{ clip-path: inset(0 0 90% 0); transform:translate(0,0);}
+    93%{ clip-path: inset(10% 0 60% 0); transform:translate(-2px,-1px);}
+    95%{ clip-path: inset(60% 0 5% 0); transform:translate(2px,1px);}
+    97%{ clip-path: inset(30% 0 40% 0); transform:translate(-1px,0);}
+  }
+  @keyframes glitchBot{
+    0%,90%,100%{ clip-path: inset(90% 0 0 0); transform:translate(0,0);}
+    91%{ clip-path: inset(5% 0 70% 0); transform:translate(2px,0);}
+    94%{ clip-path: inset(70% 0 5% 0); transform:translate(-2px,1px);}
+    96%{ clip-path: inset(20% 0 55% 0); transform:translate(1px,-1px);}
+  }
+  .subtitle{ color:var(--text); opacity:.75; font-size:14px; letter-spacing:.05em;}
+
+  /* ---------- PANEL (with animated pastel gradient border) ---------- */
+  .panel{
+    background:linear-gradient(180deg, rgba(7,22,18,.92), rgba(4,11,9,.92));
+    border:1px solid var(--line);
+    border-radius:8px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4) inset, 0 0 24px rgba(57,255,143,.06);
+    padding:18px 20px;
+    position:relative;
+    animation:panelPop .45s ease-out;
+  }
+  @keyframes panelPop{
+    0%{ opacity:0; transform:scale(.97) translateY(6px); }
+    100%{ opacity:1; transform:scale(1) translateY(0); }
+  }
+  .panel::before{
+    content:""; position:absolute; inset:-1px; border-radius:9px; padding:1px;
+    background:conic-gradient(from 0deg, var(--peach), var(--blush), var(--butter), var(--sage), var(--peach));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    opacity:0; transition:opacity .3s; pointer-events:none;
+    animation:borderSpin 6s linear infinite;
+  }
+  .panel:hover::before{ opacity:.35; }
+  @keyframes borderSpin{ to{ filter:hue-rotate(360deg); } }
+
+  .panel-title{
+    font-family:'Orbitron', sans-serif;
+    font-size:12px; letter-spacing:.25em; color:var(--cyan);
+    text-shadow:var(--glow-cyan);
+    margin-bottom:12px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel-title::before{ content:"//"; color:var(--green); }
+
+  /* SETUP */
+  #setup .row{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  #setup label{ display:block; font-size:11px; letter-spacing:.15em; color:var(--green); margin-bottom:6px; }
+  #setup input[type=text]{
+    background:#02100b; border:1px solid var(--green-dim); color:var(--green);
+    font-family:'Share Tech Mono',monospace; padding:10px 12px; border-radius:4px;
+    width:220px; outline:none; font-size:15px; transition:.2s;
+  }
+  #setup input[type=text]:focus{ border-color:var(--peach); box-shadow:var(--glow-peach); }
+  .diff-select{ display:flex; gap:8px; flex-wrap:wrap; }
+  .chip{
+    border:1px solid var(--cyan-dim); color:var(--cyan); background:transparent;
+    padding:8px 14px; border-radius:999px; cursor:pointer; font-family:'Share Tech Mono',monospace;
+    font-size:12px; letter-spacing:.1em; transition:.15s;
+  }
+  .chip.active, .chip:hover{ background:var(--cyan); color:#02100b; box-shadow:var(--glow-cyan); }
+  .chip.active{ box-shadow:var(--glow-cyan), 0 0 12px rgba(255,214,186,.5); border-color:var(--peach); }
+
+  /* ---------- BUTTONS (pastel hover glow accent) ---------- */
+  .btn{
+    font-family:'Orbitron', sans-serif; font-weight:700; letter-spacing:.12em;
+    font-size:13px; padding:13px 26px; border-radius:5px; cursor:pointer;
+    border:1px solid var(--green); background:rgba(57,255,143,.08); color:var(--green);
+    text-shadow:0 0 6px rgba(57,255,143,.6);
+    transition:.18s; position:relative; overflow:hidden;
+  }
+  .btn::after{
+    content:""; position:absolute; inset:0; border-radius:5px; opacity:0;
+    background:radial-gradient(circle at 50% 120%, rgba(255,214,186,.55), transparent 60%);
+    transition:opacity .25s;
+  }
+  .btn:hover{ background:var(--green); color:#02100b; box-shadow:var(--glow-green), 0 0 26px rgba(255,214,186,.35); transform:translateY(-1px); }
+  .btn:hover::after{ opacity:1; }
+  .btn:active{ transform:translateY(0); }
+  .btn.cyan{ border-color:var(--cyan); color:var(--cyan); text-shadow:0 0 6px rgba(58,214,255,.6); }
+  .btn.cyan:hover{ background:var(--cyan); color:#02100b; box-shadow:var(--glow-cyan), 0 0 26px rgba(248,200,220,.35); }
+  .btn.ghost{ background:transparent; border-color:#2a4a3f; color:#7fd6ac; text-shadow:none; }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
+
+  #game{ display:none; }
+  #bonus{ display:none; }
+  #gameover{ display:none; }
+  .fade-in{ animation:fadeSlideIn .5s ease-out; }
+
+  /* ---------- SCOREBOARD ---------- */
+  .scoreboard{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0; }
+  .score-card{
+    border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+    background:rgba(4,11,9,.6); position:relative; transition:.25s;
+  }
+  .score-card.turn{
+    border-color:var(--green);
+    box-shadow:var(--glow-green), 0 0 30px rgba(255,214,186,.12);
+    animation:softPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes softPulse{
+    0%,100%{ box-shadow:var(--glow-green), 0 0 20px rgba(255,214,186,.1); }
+    50%{ box-shadow:var(--glow-green), 0 0 34px rgba(255,214,186,.28); }
+  }
+  .score-card .pname{ font-size:12px; letter-spacing:.15em; color:var(--cyan); }
+  .score-card .pscore{
+    font-family:'Orbitron',sans-serif; font-size:34px; font-weight:900; color:var(--green);
+    text-shadow:var(--glow-green); transition:.15s;
+  }
+  .score-card .pscore.bump{ animation:scoreBump .5s ease-out; }
+  @keyframes scoreBump{
+    0%{ transform:scale(1); color:var(--green); }
+    35%{ transform:scale(1.35); color:var(--butter); text-shadow:var(--glow-butter); }
+    100%{ transform:scale(1); color:var(--green); }
+  }
+  .score-card .pstreak{ font-size:11px; color:var(--amber); margin-top:2px;}
+  .score-card .pround{ font-size:11px; color:var(--sage); margin-top:2px; letter-spacing:.06em; }
+  .turn-tag{
+    position:absolute; top:10px; right:12px; font-size:10px; letter-spacing:.2em;
+    color:var(--green); border:1px solid var(--green); padding:2px 8px; border-radius:999px;
+    opacity:0; transition:.2s;
+  }
+  .score-card.turn .turn-tag{ opacity:1; box-shadow:0 0 10px rgba(255,214,186,.4); }
+
+  .console{
+    background:#02100b; border:1px solid var(--green-dim); border-radius:8px;
+    padding:16px; margin:16px 0; position:relative;
+  }
+  .console .q-label{
+    font-size:11px; letter-spacing:.2em; color:var(--cyan); margin-bottom:10px;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
+  }
+  .q-label .prog{ color:var(--blush); text-shadow:0 0 6px rgba(248,200,220,.5); }
+  .expr{
+    font-family:'Orbitron',sans-serif; font-size:clamp(18px,3.6vw,28px); color:var(--green);
+    text-shadow:var(--glow-green); letter-spacing:1px; word-break:break-word;
+    animation:cardPop .35s ease-out;
+  }
+  @keyframes cardPop{
+    0%{ opacity:0; transform:translateY(6px) scale(.98); }
+    100%{ opacity:1; transform:translateY(0) scale(1); }
+  }
+  .diff-tag{
+    display:inline-block; font-size:10px; letter-spacing:.15em; padding:2px 8px;
+    border-radius:999px; margin-bottom:8px; text-transform:uppercase;
+  }
+  .diff-tag.easy{ color:var(--sage); border:1px solid var(--sage); }
+  .diff-tag.medium{ color:var(--butter); border:1px solid var(--butter); }
+  .diff-tag.hard{ color:var(--blush); border:1px solid var(--blush); }
+
+  .timer-bar{ height:6px; background:#0e2a20; border-radius:3px; margin-top:14px; overflow:hidden; }
+  .timer-fill{ height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); width:100%; transition:width .1s linear; }
+  .timer-fill.critical{ background:linear-gradient(90deg,var(--red),var(--blush)); animation:timerPulse .5s ease-in-out infinite; }
+  @keyframes timerPulse{
+    0%,100%{ filter:brightness(1); }
+    50%{ filter:brightness(1.5); }
+  }
+
+  .answers{ display:flex; gap:14px; margin-top:18px; flex-wrap:wrap; }
+  .ans-btn{
+    flex:1; min-width:120px; font-family:'Orbitron',sans-serif; font-weight:900; font-size:22px;
+    padding:20px; border-radius:8px; cursor:pointer; letter-spacing:.1em;
+    border:1px solid var(--cyan); background:rgba(58,214,255,.06); color:var(--cyan);
+    transition:.12s; position:relative;
+  }
+  .ans-btn:hover:not(:disabled){ background:var(--cyan); color:#02100b; box-shadow:var(--glow-cyan), 0 0 22px rgba(205,234,192,.3); transform:scale(1.03); }
+  .ans-btn.correct{
+    background:var(--green) !important; color:#02100b !important; border-color:var(--green);
+    box-shadow:var(--glow-green), 0 0 30px rgba(205,234,192,.5);
+    animation:correctPop .45s ease-out;
+  }
+  @keyframes correctPop{
+    0%{ transform:scale(1); }
+    40%{ transform:scale(1.08); }
+    100%{ transform:scale(1); }
+  }
+  .ans-btn.wrong{
+    background:var(--red) !important; color:#1a0505 !important; border-color:var(--red);
+    box-shadow:0 0 20px rgba(255,77,94,.6);
+    animation:shake .45s ease-in-out;
+  }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(7px); }
+    60%{ transform:translateX(-5px); }
+    80%{ transform:translateX(4px); }
+  }
+
+  .feed{
+    font-size:12.5px; max-height:130px; overflow-y:auto; margin-top:16px;
+    border-top:1px dashed var(--line); padding-top:10px;
+  }
+  .feed div{ margin-bottom:4px; opacity:.85; animation:fadeSlideIn .3s ease-out; }
+  .feed .ok{ color:var(--green); }
+  .feed .bad{ color:var(--red); }
+  .feed::-webkit-scrollbar{ width:6px; }
+  .feed::-webkit-scrollbar-thumb{ background:var(--green-dim); border-radius:3px; }
+
+  .flash{
+    position:fixed; inset:0; z-index:20; pointer-events:none; opacity:0;
+  }
+  .flash.ok{ background:rgba(205,234,192,.14); animation:flashPulse .4s ease-out; }
+  .flash.bad{ background:rgba(255,77,94,.14); animation:flashPulse .4s ease-out; }
+  @keyframes flashPulse{ 0%{opacity:1;} 100%{opacity:0;} }
+
+  /* table-layout:fixed + explicit row height keeps every row the exact same
+     size, so the row holding the dropdown lines up with the plain text rows
+     instead of collapsing/expanding oddly (this was the "broken row" bug). */
+  table.tt{ width:100%; table-layout:fixed; border-collapse:collapse; margin-top:14px; font-size:15px; }
+  table.tt th, table.tt td{
+    border:1px solid var(--line); padding:12px 8px; text-align:center; vertical-align:middle;
+    font-family:'Share Tech Mono',monospace; height:46px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  table.tt th{ color:var(--cyan); letter-spacing:.08em; font-size:11px; }
+  table.tt td{ color:var(--text); }
+  table.tt td.missing{
+    color:var(--butter); font-weight:bold;
+    background:rgba(255,243,176,.06);
+    animation:missingPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes missingPulse{
+    0%,100%{ box-shadow:inset 0 0 0 1px rgba(255,243,176,.25); }
+    50%{ box-shadow:inset 0 0 0 1px rgba(255,214,186,.55); }
+  }
+  select.tt-select{
+    background:#02100b; color:var(--butter); border:1px solid var(--butter);
+    font-family:'Share Tech Mono',monospace; padding:6px 8px; border-radius:4px; font-size:14px;
+    width:100%; max-width:80px; box-sizing:border-box; height:32px; line-height:1;
+    box-shadow:var(--glow-butter); cursor:pointer;
+  }
+  select.tt-select:focus{ outline:none; border-color:var(--peach); box-shadow:var(--glow-peach); }
+
+  .footer-note{ text-align:center; font-size:11px; color:#4f8f74; margin-top:30px; letter-spacing:.1em;}
+
+  .center{ text-align:center; }
+
+  /* ---------- WINNER SCREEN (fully redesigned) ---------- */
+  #gameover{ overflow:hidden; }
+  .winner-emoji{ font-size:clamp(34px,7vw,54px); }
+  .winner{
+    font-family:'Orbitron',sans-serif; font-size:clamp(22px,4.4vw,36px); font-weight:900;
+    color:var(--amber); text-shadow:0 0 16px rgba(255,209,102,.8), 0 0 30px rgba(255,214,186,.4);
+    margin:8px 0 2px; letter-spacing:1px;
+  }
+  .victory-line{
+    font-family:'Orbitron',sans-serif; font-size:clamp(14px,2.4vw,18px); letter-spacing:.1em;
+    color:var(--blush); text-shadow:var(--glow-blush); margin:6px 0 18px;
+  }
+  .trophy{
+    font-size:56px; display:inline-block; margin:6px 0 10px;
+    animation:trophyGlow 2s ease-in-out infinite, trophyFloat 3s ease-in-out infinite;
+    filter:drop-shadow(0 0 18px rgba(255,243,176,.8));
+  }
+  @keyframes trophyGlow{
+    0%,100%{ filter:drop-shadow(0 0 10px rgba(255,243,176,.6)); }
+    50%{ filter:drop-shadow(0 0 26px rgba(255,214,186,.9)); }
+  }
+  @keyframes trophyFloat{
+    0%,100%{ transform:translateY(0) rotate(-2deg); }
+    50%{ transform:translateY(-8px) rotate(2deg); }
+  }
+  .final-scores{
+    display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:14px 0 6px;
+  }
+  .final-card{
+    border:1px solid var(--line); border-radius:8px; padding:10px 18px; background:rgba(4,11,9,.6);
+    font-size:13px; min-width:150px;
+  }
+  .final-card.win{ border-color:var(--butter); box-shadow:var(--glow-butter); }
+  .final-card .fname{ color:var(--cyan); letter-spacing:.1em; font-size:11px; }
+  .final-card .fscore{ font-family:'Orbitron',sans-serif; font-size:24px; color:var(--green); text-shadow:var(--glow-green); }
+
+  /* celebration layer: confetti / stars / sparkles, CSS-only, no libraries */
+  .celebrate-layer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+  .confetto{
+    position:absolute; top:-20px; width:8px; height:14px; opacity:.9;
+    animation:confettiFall linear forwards;
+  }
+  @keyframes confettiFall{
+    0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(420px) rotate(540deg); opacity:0; }
+  }
+  .spark{
+    position:absolute; font-size:14px; opacity:0;
+    animation:sparkleTwinkle 1.6s ease-in-out infinite;
+  }
+  @keyframes sparkleTwinkle{
+    0%,100%{ opacity:0; transform:scale(.5); }
+    50%{ opacity:1; transform:scale(1.1); }
+  }
+  .fw-star{
+    position:absolute; width:4px; height:4px; border-radius:50%;
+    animation:fwPop .9s ease-out forwards;
+  }
+  @keyframes fwPop{
+    0%{ transform:translate(0,0) scale(0); opacity:1; }
+    70%{ opacity:1; }
+    100%{ transform:translate(var(--fx), var(--fy)) scale(1); opacity:0; }
+  }
+
+  @media (max-width:640px){
+    .scoreboard{ grid-template-columns:1fr; }
+    .answers{ flex-direction:column; }
+    .final-scores{ flex-direction:column; align-items:center; }
+  }
+
+  /* =====================================================================
+     UI/UX UPGRADE LAYER (added) — glassmorphism, blobs, stars, parallax,
+     XP/level/combo/achievements, mute button, stats grid, typing/glitch fx.
+     Nothing above this block was removed; existing rules still apply.
+     ===================================================================== */
+
+  /* ---------- Glassmorphism on core surfaces ---------- */
+  .panel, .console, .score-card{
+    backdrop-filter: blur(10px) saturate(1.15);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  }
+
+  /* ---------- Animated neon border sweep (console + score cards) ---------- */
+  .console, .score-card{ position:relative; overflow:hidden; }
+  .console::before, .score-card::before{
+    content:""; position:absolute; inset:-1px; border-radius:9px; padding:1px;
+    background:conic-gradient(from 0deg, var(--cyan), var(--green), var(--peach), var(--blush), var(--cyan));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    opacity:0; transition:opacity .35s; pointer-events:none;
+    animation:borderSpin 7s linear infinite;
+  }
+  .console:hover::before, .score-card:hover::before{ opacity:.28; }
+
+  /* ---------- Floating gradient blobs (behind everything) ---------- */
+  #blobField{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .blob{
+    position:absolute; border-radius:50%; filter:blur(60px); opacity:.28;
+    animation:blobDrift 22s ease-in-out infinite;
+    will-change:transform;
+  }
+  .blob.b1{ width:420px; height:420px; background:radial-gradient(circle,var(--green) 0%,transparent 70%); top:-10%; left:-8%; animation-duration:26s; }
+  .blob.b2{ width:360px; height:360px; background:radial-gradient(circle,var(--cyan) 0%,transparent 70%); top:40%; right:-10%; animation-duration:20s; animation-delay:-4s; }
+  .blob.b3{ width:320px; height:320px; background:radial-gradient(circle,var(--blush) 0%,transparent 70%); bottom:-12%; left:20%; animation-duration:24s; animation-delay:-9s; }
+  .blob.b4{ width:280px; height:280px; background:radial-gradient(circle,var(--butter) 0%,transparent 70%); top:10%; right:25%; animation-duration:18s; animation-delay:-6s; }
+  @keyframes blobDrift{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    25%{ transform:translate(30px,-40px) scale(1.08); }
+    50%{ transform:translate(-20px,20px) scale(.95); }
+    75%{ transform:translate(-40px,-15px) scale(1.05); }
+  }
+
+  /* ---------- Animated stars / sparkles layer ---------- */
+  #starField{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .star{
+    position:absolute; border-radius:50%; background:#fff; opacity:.6;
+    animation:starTwinkle ease-in-out infinite;
+  }
+  @keyframes starTwinkle{
+    0%,100%{ opacity:.15; transform:scale(.8); }
+    50%{ opacity:.9; transform:scale(1.3); }
+  }
+
+  /* ---------- Rotating neon circles (subtle holographic accents) ---------- */
+  #ringField{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .ring{
+    position:absolute; border-radius:50%; border:1px solid; opacity:.12;
+    animation:ringSpin linear infinite;
+  }
+  .ring.r1{ width:520px; height:520px; border-color:var(--green); top:-15%; right:-12%; animation-duration:60s; }
+  .ring.r2{ width:380px; height:380px; border-color:var(--cyan); bottom:-10%; left:-8%; animation-duration:46s; animation-direction:reverse; }
+  @keyframes ringSpin{ to{ transform:rotate(360deg); } }
+
+  /* ---------- Moving light streaks ---------- */
+  .streak-light{
+    position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+  }
+  .streak-light::before, .streak-light::after{
+    content:""; position:absolute; width:2px; height:140%; top:-20%;
+    background:linear-gradient(180deg, transparent, rgba(57,255,143,.5), transparent);
+    animation:streakMove 7s linear infinite;
+    filter:blur(1px);
+  }
+  .streak-light::after{
+    left:70%; background:linear-gradient(180deg, transparent, rgba(58,214,255,.5), transparent);
+    animation-duration:9s; animation-delay:-3s;
+  }
+  @keyframes streakMove{
+    0%{ left:10%; opacity:0; }
+    10%{ opacity:1; }
+    90%{ opacity:1; }
+    100%{ left:90%; opacity:0; }
+  }
+
+  /* ---------- Parallax wrapper ---------- */
+  .parallax-layer{ transition:transform .2s ease-out; }
+
+  /* ---------- Screen transition system (setup/game/bonus/gameover) ---------- */
+  .screen-hidden{ display:none !important; }
+  .screen-anim-in{ animation:screenIn .5s cubic-bezier(.2,.8,.2,1) both; }
+  .screen-anim-out{ animation:screenOut .35s ease-in both; }
+  @keyframes screenIn{
+    0%{ opacity:0; transform:translateY(18px) scale(.985); filter:blur(4px); }
+    100%{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+  }
+  @keyframes screenOut{
+    0%{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+    100%{ opacity:0; transform:translateY(-14px) scale(.985); filter:blur(3px); }
+  }
+
+  /* ---------- Header utility bar (mute button etc) ---------- */
+  .header-utils{
+    position:absolute; top:18px; right:18px; z-index:11; display:flex; gap:8px;
+  }
+  .icon-btn{
+    width:36px; height:36px; border-radius:50%; border:1px solid var(--green-dim);
+    background:rgba(4,11,9,.6); color:var(--green); cursor:pointer; font-size:15px;
+    display:flex; align-items:center; justify-content:center; transition:.2s;
+    backdrop-filter:blur(6px);
+  }
+  .icon-btn:hover{ box-shadow:var(--glow-green); border-color:var(--green); transform:translateY(-1px); }
+  .icon-btn.muted{ color:#5a6b64; border-color:#2a4a3f; }
+
+  /* ---------- XP / Level system ---------- */
+  .xp-wrap{ margin:14px 0 4px; }
+  .xp-top{ display:flex; justify-content:space-between; align-items:center; font-size:11px; letter-spacing:.12em; color:var(--cyan); margin-bottom:5px; }
+  .level-badge{
+    font-family:'Orbitron',sans-serif; font-weight:900; color:var(--butter);
+    text-shadow:var(--glow-butter); font-size:12px; padding:2px 10px; border:1px solid var(--butter);
+    border-radius:999px; transition:.3s;
+  }
+  .level-badge.levelup{ animation:levelPulse .7s ease-out; }
+  @keyframes levelPulse{
+    0%{ transform:scale(1); }
+    40%{ transform:scale(1.35); box-shadow:0 0 24px rgba(255,243,176,.8); }
+    100%{ transform:scale(1); }
+  }
+  .xp-bar{ height:8px; border-radius:4px; background:#0e2a20; overflow:hidden; position:relative; }
+  .xp-fill{
+    height:100%; border-radius:4px; width:0%;
+    background:linear-gradient(90deg,var(--peach),var(--butter),var(--green));
+    background-size:200% 100%; animation:xpShimmer 3s linear infinite;
+    transition:width .5s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes xpShimmer{ 0%{ background-position:0% 0; } 100%{ background-position:200% 0; } }
+
+  /* ---------- Combo multiplier ---------- */
+  .combo-tag{
+    display:inline-flex; align-items:center; gap:4px; font-family:'Orbitron',sans-serif;
+    font-size:12px; font-weight:900; color:var(--amber); padding:3px 10px; border-radius:999px;
+    border:1px solid var(--amber); opacity:0; transform:scale(.7); transition:.25s;
+    text-shadow:0 0 8px rgba(255,209,102,.7);
+  }
+  .combo-tag.show{ opacity:1; transform:scale(1); }
+  .combo-tag.pop{ animation:comboPop .5s ease-out; }
+  @keyframes comboPop{
+    0%{ transform:scale(1); }
+    45%{ transform:scale(1.4) rotate(-3deg); }
+    100%{ transform:scale(1) rotate(0); }
+  }
+
+  /* ---------- Achievement popups ---------- */
+  #achievementLayer{ position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .achievement{
+    font-family:'Orbitron',sans-serif; font-size:12px; letter-spacing:.08em;
+    background:rgba(4,11,9,.92); border:1px solid var(--butter); color:var(--butter);
+    padding:10px 18px; border-radius:8px; box-shadow:var(--glow-butter);
+    display:flex; align-items:center; gap:10px; backdrop-filter:blur(8px);
+    animation:achIn .4s ease-out, achOut .4s ease-in 2.6s forwards;
+  }
+  .achievement .ico{ font-size:18px; }
+  @keyframes achIn{ 0%{ opacity:0; transform:translateY(-14px) scale(.9); } 100%{ opacity:1; transform:translateY(0) scale(1); } }
+  @keyframes achOut{ 0%{ opacity:1; } 100%{ opacity:0; transform:translateY(-10px) scale(.95); } }
+
+  /* ---------- Terminal typing effect for questions ---------- */
+  .expr.typing::after{
+    content:"▌"; display:inline-block; margin-left:2px; color:var(--cyan);
+    animation:caretBlink .9s steps(1) infinite;
+  }
+  @keyframes caretBlink{ 50%{ opacity:0; } }
+  .expr.glitching{ animation:exprGlitch .32s steps(2,end); }
+  @keyframes exprGlitch{
+    0%{ opacity:1; transform:translate(0,0); filter:none; }
+    20%{ opacity:.3; transform:translate(-3px,1px); filter:hue-rotate(90deg); }
+    40%{ opacity:.8; transform:translate(3px,-1px); filter:hue-rotate(-60deg); }
+    60%{ opacity:.2; transform:translate(-2px,-1px); filter:hue-rotate(45deg); }
+    80%{ opacity:.9; transform:translate(2px,1px); filter:none; }
+    100%{ opacity:1; transform:translate(0,0); filter:none; }
+  }
+
+  /* ---------- Fast-answer / streak fire badges ---------- */
+  .fast-badge, .streak-fire{
+    display:inline-block; font-size:10px; letter-spacing:.1em; padding:2px 8px; border-radius:999px;
+    margin-left:6px; animation:fadeSlideIn .3s ease-out;
+  }
+  .fast-badge{ color:var(--cyan); border:1px solid var(--cyan); text-shadow:0 0 6px rgba(58,214,255,.6); }
+  .streak-fire{ color:var(--red); border:1px solid var(--red); text-shadow:0 0 6px rgba(255,77,94,.5); }
+
+  /* ---------- End game statistics grid ---------- */
+  .stats-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0 4px; text-align:left;
+  }
+  .stat-box{
+    border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:rgba(4,11,9,.55);
+    animation:panelPop .4s ease-out both;
+  }
+  .stat-box .slabel{ font-size:10px; letter-spacing:.12em; color:var(--cyan); opacity:.85; }
+  .stat-box .sval{ font-family:'Orbitron',sans-serif; font-size:19px; font-weight:900; color:var(--green); text-shadow:var(--glow-green); margin-top:2px; }
+  @media (max-width:640px){ .stats-grid{ grid-template-columns:1fr 1fr; } }
+
+  /* ---------- Bonus round intro flourish ---------- */
+  #bonus .panel-title{ animation:fadeSlideIn .4s ease-out; }
+  table.tt tr{ animation:fadeSlideIn .35s ease-out both; }
+  table.tt tr:nth-child(2){ animation-delay:.05s; }
+  table.tt tr:nth-child(3){ animation-delay:.1s; }
+  table.tt tr:nth-child(4){ animation-delay:.15s; }
+  table.tt tr:nth-child(5){ animation-delay:.2s; }
+
+  /* ---------- Responsiveness improvements (mobile/tablet only — desktop untouched) ---------- */
+  @media (max-width:768px){
+    .wrap{ padding:20px 14px 50px; }
+    .header-utils{ top:10px; right:10px; }
+    .stats-grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:640px){
+    .panel, .console{ padding:16px 14px; }
+    .xp-top{ font-size:10px; }
+    .ans-btn{ font-size:18px; padding:16px; }
+    .achievement{ font-size:11px; padding:8px 14px; }
+    #achievementLayer{ width:92%; }
+    .blob{ filter:blur(40px); opacity:.2; }
+  }
+  @media (max-width:420px){
+    h1{ font-size:clamp(26px,8vw,40px); }
+    .stats-grid{ grid-template-columns:1fr; }
+  }
+
+  /* =====================================================================
+     PREMIUM UPGRADE LAYER — Guardian Dragon, Treasure Chests, Boss
+     Battles, Magic Portals, cinematic polish. Purely additive: nothing
+     above this block is modified or removed.
+     ===================================================================== */
+
+  /* ---------- Screen shake (camera shake for dramatic beats) ---------- */
+  .wrap.shake-fx{ animation:camShake .5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes camShake{
+    0%,100%{ transform:translate(0,0); }
+    10%{ transform:translate(-6px,3px) rotate(-.3deg); }
+    20%{ transform:translate(5px,-4px) rotate(.3deg); }
+    30%{ transform:translate(-5px,4px); }
+    40%{ transform:translate(6px,2px) rotate(-.2deg); }
+    50%{ transform:translate(-4px,-3px); }
+    60%{ transform:translate(4px,3px) rotate(.2deg); }
+    70%{ transform:translate(-3px,-2px); }
+    80%{ transform:translate(3px,2px); }
+    90%{ transform:translate(-2px,1px); }
+  }
+
+  /* ---------- Cinematic floating text (blessings, portal, boss callouts) ---------- */
+  #cinematicText{
+    position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
+    z-index:95; pointer-events:none; text-align:center;
+  }
+  .cine-line{
+    font-family:'Orbitron',sans-serif; font-weight:900; letter-spacing:.08em;
+    color:var(--butter); text-shadow:0 0 14px rgba(255,243,176,.85), 0 0 34px rgba(255,214,186,.5);
+    font-size:clamp(18px,3.4vw,30px); white-space:nowrap;
+    animation:cineIn .5s cubic-bezier(.2,.8,.2,1) both, cineOut .5s ease-in 2.1s both;
+  }
+  .cine-line.sub{ font-size:clamp(12px,1.8vw,16px); color:var(--cyan); text-shadow:var(--glow-cyan); margin-top:6px; }
+  @keyframes cineIn{ 0%{ opacity:0; transform:translateY(16px) scale(.85); filter:blur(6px);} 100%{ opacity:1; transform:translateY(0) scale(1); filter:blur(0);} }
+  @keyframes cineOut{ 0%{ opacity:1; } 100%{ opacity:0; transform:translateY(-12px) scale(1.05); } }
+
+  /* ---------- Guardian Dragon of Logic — energy meter ---------- */
+  .dragon-wrap{ margin:10px 0 4px; }
+  .dragon-top{ display:flex; justify-content:space-between; align-items:center; font-size:11px; letter-spacing:.12em; color:var(--blush); margin-bottom:5px; }
+  .dragon-top .dico{ font-size:14px; margin-right:4px; filter:drop-shadow(0 0 6px rgba(248,200,220,.7)); }
+  .dragon-bar{ height:10px; border-radius:5px; background:#0e2a20; overflow:hidden; position:relative; border:1px solid rgba(248,200,220,.25); }
+  .dragon-fill{
+    height:100%; border-radius:5px; width:0%;
+    background:linear-gradient(90deg,var(--red),var(--peach),var(--blush));
+    background-size:200% 100%; animation:xpShimmer 2.4s linear infinite;
+    transition:width .5s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 0 10px rgba(248,200,220,.55);
+  }
+  .dragon-fill.full{ animation:xpShimmer 2.4s linear infinite, dragonPulse .5s ease-in-out infinite; }
+  @keyframes dragonPulse{ 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.6);} }
+
+  /* ---------- Dragon cinematic overlay ---------- */
+  #dragonOverlay{
+    position:fixed; inset:0; z-index:90; pointer-events:none; opacity:0; visibility:hidden;
+    background:radial-gradient(ellipse at center, rgba(20,4,10,.35) 0%, rgba(2,4,4,.86) 80%);
+    transition:opacity .35s ease;
+  }
+  #dragonOverlay.on{ opacity:1; visibility:visible; }
+  .lightning{
+    position:absolute; inset:0; background:rgba(255,255,255,.9); opacity:0; mix-blend-mode:screen;
+  }
+  .lightning.flash1{ animation:lightningFlash .18s steps(1) 2; }
+  .lightning.flash2{ animation:lightningFlash .12s steps(1) 3 .3s; }
+  @keyframes lightningFlash{ 0%,100%{ opacity:0; } 50%{ opacity:.85; } }
+  .dragon-fly{
+    position:absolute; top:14%; left:-30%; font-size:110px; filter:drop-shadow(0 0 28px rgba(255,120,150,.8));
+    animation:dragonFly 3.2s cubic-bezier(.3,.1,.2,1) forwards;
+    transform:scaleX(-1);
+  }
+  @keyframes dragonFly{
+    0%{ left:-30%; top:20%; transform:scaleX(-1) translateY(0) rotate(0deg); opacity:0;}
+    8%{ opacity:1; }
+    28%{ left:20%; top:6%; transform:scaleX(-1) translateY(-10px) rotate(-4deg); }
+    50%{ left:50%; top:22%; transform:scaleX(1) translateY(6px) rotate(3deg); }
+    72%{ left:80%; top:8%; transform:scaleX(1) translateY(-8px) rotate(-3deg); }
+    92%{ left:112%; top:16%; opacity:1; }
+    100%{ left:130%; top:16%; opacity:0; }
+  }
+  .dragon-wing{ display:inline-block; animation:wingFlap .28s ease-in-out infinite alternate; }
+  @keyframes wingFlap{ 0%{ transform:scaleY(1);} 100%{ transform:scaleY(.7);} }
+  .dragon-smoke, .dragon-ember{
+    position:absolute; border-radius:50%; pointer-events:none;
+  }
+  .dragon-smoke{ background:radial-gradient(circle, rgba(180,180,190,.5), transparent 70%); animation:smokeRise 1.6s ease-out forwards; }
+  @keyframes smokeRise{ 0%{ opacity:.6; transform:translateY(0) scale(.6);} 100%{ opacity:0; transform:translateY(-70px) scale(1.8);} }
+  .dragon-ember{ background:radial-gradient(circle, var(--peach), var(--red) 70%, transparent); animation:emberDrift 1s ease-out forwards; box-shadow:0 0 8px rgba(255,120,80,.8); }
+  @keyframes emberDrift{ 0%{ opacity:1; transform:translate(0,0) scale(1);} 100%{ opacity:0; transform:translate(var(--ex,0),var(--ey,-40px)) scale(.3);} }
+
+  /* ---------- Treasure chest widget ---------- */
+  #chestLayer{ position:fixed; inset:0; z-index:70; pointer-events:none; }
+  .chest{
+    position:absolute; pointer-events:auto; cursor:pointer; font-size:40px; text-align:center;
+    animation:chestDrop .5s cubic-bezier(.2,.8,.2,1) both, chestBob 1.6s ease-in-out infinite 0.5s;
+    filter:drop-shadow(0 0 16px rgba(255,214,186,.7));
+  }
+  .chest .chest-label{ font-size:9px; letter-spacing:.1em; color:var(--butter); text-shadow:var(--glow-butter); white-space:nowrap; margin-top:2px; }
+  @keyframes chestDrop{ 0%{ opacity:0; transform:translateY(-30px) scale(.6);} 100%{ opacity:1; transform:translateY(0) scale(1);} }
+  @keyframes chestBob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
+  .chest.opened{ animation:chestOpenPop .5s ease-out forwards; pointer-events:none; }
+  @keyframes chestOpenPop{ 0%{ transform:scale(1);} 50%{ transform:scale(1.4) rotate(-6deg);} 100%{ transform:scale(0) rotate(6deg); opacity:0;} }
+  .chest-sparkle{ position:absolute; border-radius:50%; background:var(--butter); box-shadow:0 0 8px var(--butter); animation:chestSparkle .7s ease-out forwards; }
+  @keyframes chestSparkle{ 0%{ opacity:1; transform:translate(0,0) scale(1);} 100%{ opacity:0; transform:translate(var(--sx),var(--sy)) scale(.2);} }
+  .chest-reward-popup{
+    position:fixed; z-index:80; left:50%; top:46%; transform:translate(-50%,-50%);
+    background:rgba(4,11,9,.94); border:1px solid var(--butter); box-shadow:var(--glow-butter);
+    border-radius:10px; padding:16px 26px; text-align:center; font-family:'Orbitron',sans-serif;
+    animation:achIn .35s ease-out, achOut .4s ease-in 1.9s forwards;
+  }
+  .chest-reward-popup .cr-title{ font-size:11px; letter-spacing:.2em; color:var(--cyan); }
+  .chest-reward-popup .cr-val{ font-size:18px; color:var(--butter); text-shadow:var(--glow-butter); margin-top:4px; }
+
+  /* ---------- Boss battle arena ---------- */
+  #bossArena{
+    display:none; position:fixed; inset:0; z-index:85; background:rgba(2,4,4,.92);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  #bossArena.on{ display:flex; }
+  .boss-card{
+    max-width:560px; width:100%; background:linear-gradient(180deg, rgba(20,6,10,.95), rgba(4,11,9,.96));
+    border:1px solid var(--red); border-radius:12px; padding:24px; text-align:center;
+    box-shadow:0 0 40px rgba(255,77,94,.3), 0 0 0 1px rgba(255,77,94,.15) inset;
+    animation:bossEntrance .55s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes bossEntrance{
+    0%{ opacity:0; transform:scale(.7) translateY(40px); filter:blur(6px);}
+    60%{ opacity:1; transform:scale(1.04) translateY(-4px); filter:blur(0);}
+    100%{ transform:scale(1) translateY(0); }
+  }
+  .boss-card.leaving{ animation:bossLeave .4s ease-in forwards; }
+  @keyframes bossLeave{ 0%{ opacity:1; transform:scale(1);} 100%{ opacity:0; transform:scale(.8) translateY(-20px);} }
+  .boss-eyebrow{ font-size:11px; letter-spacing:.3em; color:var(--red); text-shadow:0 0 10px rgba(255,77,94,.7); }
+  .boss-emoji{ font-size:64px; margin:8px 0; display:inline-block; animation:bossFloat 2.4s ease-in-out infinite; filter:drop-shadow(0 0 20px rgba(255,77,94,.6)); }
+  .boss-emoji.hit{ animation:bossHit .4s ease-in-out; }
+  .boss-emoji.laugh{ animation:bossLaugh .5s ease-in-out; }
+  @keyframes bossFloat{ 0%,100%{ transform:translateY(0) rotate(-2deg);} 50%{ transform:translateY(-8px) rotate(2deg);} }
+  @keyframes bossHit{ 0%{ transform:translateX(0) scale(1); filter:brightness(1);} 30%{ transform:translateX(-14px) scale(.92); filter:brightness(2) hue-rotate(40deg);} 100%{ transform:translateX(0) scale(1); filter:brightness(1);} }
+  @keyframes bossLaugh{ 0%,100%{ transform:rotate(0);} 25%{ transform:rotate(-8deg) scale(1.05);} 75%{ transform:rotate(8deg) scale(1.05);} }
+  .boss-name{ font-family:'Orbitron',sans-serif; font-weight:900; font-size:22px; color:var(--red); text-shadow:0 0 14px rgba(255,77,94,.8); letter-spacing:1px; }
+  .boss-hp-wrap{ margin:12px 0; }
+  .boss-hp-label{ font-size:10px; letter-spacing:.15em; color:var(--blush); margin-bottom:4px; }
+  .boss-hp{ height:12px; border-radius:6px; background:#2a0e12; overflow:hidden; border:1px solid rgba(255,77,94,.4); }
+  .boss-hp-fill{ height:100%; width:100%; background:linear-gradient(90deg,var(--red),var(--blush)); transition:width .6s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 10px rgba(255,77,94,.6); }
+  .boss-expr{ font-family:'Orbitron',sans-serif; font-size:clamp(15px,3vw,20px); color:var(--text); margin:16px 0; letter-spacing:.5px; }
+  .boss-answers{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .boss-ans-btn{
+    min-width:110px; font-family:'Orbitron',sans-serif; font-weight:900; font-size:18px;
+    padding:14px 18px; border-radius:8px; cursor:pointer; letter-spacing:.1em;
+    border:1px solid var(--red); background:rgba(255,77,94,.08); color:var(--blush); transition:.12s;
+  }
+  .boss-ans-btn:hover:not(:disabled){ background:var(--red); color:#1a0505; box-shadow:0 0 20px rgba(255,77,94,.6); transform:scale(1.03); }
+  .boss-ans-btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .boss-result{ margin-top:14px; font-size:13px; letter-spacing:.05em; min-height:18px; }
+
+  /* ---------- Magic Portal overlay ---------- */
+  #portalOverlay{
+    position:fixed; inset:0; z-index:88; pointer-events:none; display:flex; align-items:center; justify-content:center;
+    opacity:0; visibility:hidden;
+  }
+  #portalOverlay.on{ opacity:1; visibility:visible; }
+  .portal-ring{
+    width:40px; height:40px; border-radius:50%;
+    background:radial-gradient(circle, rgba(58,214,255,.9), rgba(205,234,192,.5) 40%, transparent 72%);
+    box-shadow:0 0 40px rgba(58,214,255,.8), 0 0 80px rgba(248,200,220,.5);
+    animation:portalOpen 1.1s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  .portal-ring.closing{ animation:portalClose .7s cubic-bezier(.4,0,.6,1) forwards; }
+  @keyframes portalOpen{ 0%{ width:0; height:0; opacity:0; transform:rotate(0deg);} 60%{ width:220px; height:220px; opacity:1;} 100%{ width:200px; height:200px; opacity:1; transform:rotate(180deg);} }
+  @keyframes portalClose{ 0%{ width:200px; height:200px; opacity:1;} 100%{ width:0; height:0; opacity:0; transform:rotate(360deg);} }
+  .portal-label{
+    position:absolute; font-family:'Orbitron',sans-serif; letter-spacing:.2em; font-size:12px;
+    color:var(--cyan); text-shadow:var(--glow-cyan); top:62%; text-align:center; width:100%;
+    animation:fadeSlideIn .4s ease-out;
+  }
+
+  /* ---------- Floating boolean glyphs + light rays (background ambience) ---------- */
+  #glyphField{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .glyph{
+    position:absolute; bottom:-60px; font-family:'Orbitron',sans-serif; font-weight:900;
+    color:rgba(57,255,143,.10); animation:glyphFloat linear infinite;
+    user-select:none;
+  }
+  @keyframes glyphFloat{
+    0%{ transform:translateY(0) rotate(0deg); opacity:0; }
+    8%{ opacity:1; }
+    92%{ opacity:1; }
+    100%{ transform:translateY(-115vh) rotate(20deg); opacity:0; }
+  }
+  #rayField{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .lightray{
+    position:absolute; top:-10%; width:120px; height:130%;
+    background:linear-gradient(180deg, rgba(255,243,176,.05), transparent 70%);
+    transform:rotate(14deg); animation:raySway 12s ease-in-out infinite;
+  }
+  .lightray:nth-child(2){ left:35%; animation-delay:-4s; transform:rotate(-10deg); }
+  .lightray:nth-child(3){ left:68%; animation-delay:-8s; }
+  @keyframes raySway{ 0%,100%{ opacity:.5; transform:rotate(14deg) translateX(0);} 50%{ opacity:.9; transform:rotate(10deg) translateX(30px);} }
+
+  /* ---------- Victory crown flourish (added to existing celebration) ---------- */
+  .float-crown{ position:absolute; font-size:38px; animation:crownFloat 3.2s ease-in-out infinite; filter:drop-shadow(0 0 16px rgba(255,243,176,.8)); }
+  @keyframes crownFloat{ 0%,100%{ transform:translateY(0) rotate(-4deg);} 50%{ transform:translateY(-14px) rotate(4deg);} }
+
+  @media (max-width:640px){
+    .boss-card{ padding:18px; }
+    .boss-emoji{ font-size:48px; }
+    .dragon-fly{ font-size:70px; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <!-- Ambient background upgrade layer: blobs, stars, rotating rings, light streaks (all pointer-events:none, purely decorative) -->
+  <div id="blobField" class="parallax-layer">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+  </div>
+  <div id="ringField" class="parallax-layer"><div class="ring r1"></div><div class="ring r2"></div></div>
+  <div class="streak-light"></div>
+  <div id="starField"></div>
+  <div id="glyphField"></div>
+  <div id="rayField"><div class="lightray"></div><div class="lightray"></div><div class="lightray"></div></div>
+  <div id="particleField"></div>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+  <div class="flash" id="flash"></div>
+  <div id="achievementLayer"></div>
+  <div id="cinematicText"></div>
+  <div id="chestLayer"></div>
+  <div id="dragonOverlay"></div>
+  <div id="portalOverlay"></div>
+  <div id="bossArena"></div>
+
+  <div class="wrap">
+    <div class="header-utils">
+      <button class="icon-btn" id="muteBtn" title="Mute / unmute sound effects">🔊</button>
+    </div>
+    <header>
+      <div class="eyebrow">SYSTEM // LOGIC_CORE_ACCESS_GRANTED</div>
+      <h1><span class="glitch" data-txt="BOOLEAN BATTLE">BOOLEAN BATTLE</span></h1>
+      <div class="subtitle">// two operators enter. one truth table survives.</div>
+    </header>
+
+    <!-- SETUP -->
+    <div class="panel" id="setup">
+      <div class="panel-title">PLAYER_INIT</div>
+      <div class="row">
+        <div>
+          <label>PLAYER 1 HANDLE</label>
+          <input type="text" id="p1name" placeholder="root@player1" maxlength="16">
+        </div>
+        <div>
+          <label>PLAYER 2 HANDLE</label>
+          <input type="text" id="p2name" placeholder="root@player2" maxlength="16">
+        </div>
+      </div>
+      <div class="row" style="align-items:flex-start;">
+        <div>
+          <label>DIFFICULTY PROTOCOL</label>
+          <div class="diff-select" id="diffSelect">
+            <button class="chip active" data-diff="easy">EASY</button>
+            <button class="chip" data-diff="medium">MEDIUM</button>
+            <button class="chip" data-diff="hard">HARD</button>
+          </div>
+        </div>
+        <div>
+          <label>ROUNDS PER PLAYER</label>
+          <div class="diff-select" id="roundSelect">
+            <button class="chip" data-rounds="5">5</button>
+            <button class="chip active" data-rounds="8">8</button>
+            <button class="chip" data-rounds="12">12</button>
+          </div>
+        </div>
+      </div>
+      <div class="center" style="margin-top:18px;">
+        <button class="btn" id="startBtn">▶ INITIATE BATTLE</button>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div id="game">
+      <div class="scoreboard">
+        <div class="score-card" id="card1">
+          <span class="turn-tag">ACTIVE</span>
+          <div class="pname" id="disp1name">PLAYER_1</div>
+          <div class="pscore" id="score1">0</div>
+          <div class="pstreak" id="streak1">streak: 0</div>
+          <div class="pround" id="round1disp">round: 0</div>
+        </div>
+        <div class="score-card" id="card2">
+          <span class="turn-tag">ACTIVE</span>
+          <div class="pname" id="disp2name">PLAYER_2</div>
+          <div class="pscore" id="score2">0</div>
+          <div class="pstreak" id="streak2">streak: 0</div>
+          <div class="pround" id="round2disp">round: 0</div>
+        </div>
+      </div>
+
+      <!-- XP / LEVEL SYSTEM: tracks combined progress across both players -->
+      <div class="xp-wrap">
+        <div class="xp-top">
+          <span>SYSTEM XP</span>
+          <span class="level-badge" id="levelBadge">LV. 1</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      </div>
+
+      <!-- GUARDIAN DRAGON OF LOGIC: fills 20% per correct answer (either player); at 100% the dragon awakens -->
+      <div class="dragon-wrap">
+        <div class="dragon-top">
+          <span><span class="dico">🐉</span>GUARDIAN DRAGON — LOGIC ENERGY</span>
+          <span id="dragonPct">0%</span>
+        </div>
+        <div class="dragon-bar"><div class="dragon-fill" id="dragonFill"></div></div>
+      </div>
+
+      <div class="console">
+        <div class="q-label">
+          <span id="qLabel">QUESTION 1 / 8 :: EVALUATE THE EXPRESSION</span>
+          <span class="prog" id="qProg">Q 1/8</span>
+        </div>
+        <div class="diff-tag easy" id="diffTag">EASY</div>
+        <span class="combo-tag" id="comboTag">🔥 COMBO x1</span>
+        <div class="expr" id="exprText">1 AND 0</div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="answers">
+          <button class="ans-btn" data-val="1">TRUE</button>
+          <button class="ans-btn" data-val="0">FALSE</button>
+        </div>
+        <div class="feed" id="feed"></div>
+      </div>
+    </div>
+
+    <!-- BONUS ROUND -->
+    <div class="panel" id="bonus">
+      <div class="panel-title">BONUS_PROTOCOL :: TRUTH TABLE BREACH</div>
+      <p style="font-size:13px; opacity:.8;">One value has been corrupted. <span id="bonusTurnName" style="color:var(--cyan);"></span>, reconstruct it to earn 10 points.</p>
+      <table class="tt" id="bonusTable"></table>
+      <div class="center" style="margin-top:16px;">
+        <button class="btn cyan" id="bonusSubmit">⏎ SUBMIT PATCH</button>
+      </div>
+      <div class="feed" id="bonusFeed"></div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div class="panel gameover" id="gameover">
+      <div class="celebrate-layer" id="celebrateLayer"></div>
+      <div class="panel-title">SESSION_TERMINATED</div>
+      <div class="center">
+        <div class="trophy">🏆</div>
+        <div class="winner" id="winnerText">WINNER: PLAYER_1</div>
+        <div class="victory-line" id="victoryLine">Winner Winner Chicken Dinner!</div>
+        <div class="final-scores" id="finalScores"></div>
+        <div class="panel-title" style="margin-top:22px;">SESSION_STATISTICS</div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <button class="btn" id="restartBtn" style="margin-top:18px;">↻ RUN IT BACK</button>
+      </div>
+    </div>
+
+    <div class="footer-note">BOOLEAN_BATTLE.exe — AND · OR · NOT · XOR · NAND · NOR — 10 PTS / CORRECT SOLVE</div>
+  </div>
+
+<script>
+/* =====================================================================
+   BOOLEAN BATTLE — script.js (inline)
+   Sections:
+     0. Shared helpers (el / rand) — defined first since every later
+        section, including the mute button wiring, depends on them
+     1. Matrix rain background
+     2. Ambient pastel particle field
+     3. Sound effect placeholders
+     4. Question bank + picker (no-repeat-until-exhausted)
+     5. Game state + core game loop
+     6. Bonus round (truth table breach)
+     7. Winner screen + celebration effects
+   ===================================================================== */
+
+/* ---------- 0. SHARED HELPERS ---------- */
+const el = id => document.getElementById(id);
+const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+
+/* ---------- 1. MATRIX RAIN BACKGROUND ---------- */
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+let w, h, cols, drops;
+const chars = "01AND OR NOT TRUEFALSE▮▯";
+
+function resizeMatrix(){
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+  cols = Math.floor(w / 16);
+  drops = new Array(cols).fill(0).map(() => Math.random() * -50);
+}
+window.addEventListener('resize', resizeMatrix);
+resizeMatrix();
+
+function drawMatrix(){
+  ctx.fillStyle = 'rgba(4,11,9,0.08)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.font = '14px monospace';
+  for(let i = 0; i < cols; i++){
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    const isCyan = Math.random() < 0.15;
+    ctx.fillStyle = isCyan ? 'rgba(58,214,255,0.85)' : 'rgba(57,255,143,0.75)';
+    ctx.fillText(char, i * 16, drops[i] * 16);
+    if(drops[i] * 16 > h && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+// single interval, never re-created -> avoids the memory-leak bug from stacking intervals
+const matrixLoop = setInterval(drawMatrix, 45);
+
+/* ---------- 2. AMBIENT PASTEL PARTICLE FIELD ---------- */
+const PASTELS = ['#FFD6BA', '#F8C8DC', '#FFF3B0', '#CDEAC0'];
+function spawnParticle(){
+  const field = document.getElementById('particleField');
+  const p = document.createElement('div');
+  const size = 3 + Math.random() * 5;
+  const color = PASTELS[Math.floor(Math.random() * PASTELS.length)];
+  p.className = 'particle';
+  p.style.left = Math.random() * 100 + 'vw';
+  p.style.width = size + 'px';
+  p.style.height = size + 'px';
+  p.style.background = color;
+  p.style.boxShadow = `0 0 8px ${color}`;
+  p.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+  const dur = 9 + Math.random() * 10;
+  p.style.animationDuration = dur + 's';
+  field.appendChild(p);
+  setTimeout(() => p.remove(), dur * 1000);
+}
+setInterval(spawnParticle, 650);
+for(let i = 0; i < 8; i++) setTimeout(spawnParticle, i * 200); // seed a few on load
+
+/* ---------- 2b. ANIMATED STAR / SPARKLE FIELD (background ambience) ---------- */
+(function seedStars(){
+  const field = document.getElementById('starField');
+  const COUNT = 60;
+  for(let i = 0; i < COUNT; i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = 1 + Math.random() * 2;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 100 + 'vh';
+    s.style.animationDuration = (2 + Math.random() * 3) + 's';
+    s.style.animationDelay = (Math.random() * 3) + 's';
+    field.appendChild(s);
+  }
+})();
+
+/* ---------- 2b-ii. FLOATING BOOLEAN GLYPHS (drift upward, purely decorative) ---------- */
+const GLYPHS = ['0', '1', 'AND', 'OR', 'NOT', 'XOR', '¬', '∧', '∨'];
+function spawnGlyph(){
+  const field = document.getElementById('glyphField');
+  const g = document.createElement('div');
+  g.className = 'glyph';
+  g.textContent = rand(GLYPHS);
+  g.style.left = Math.random() * 100 + 'vw';
+  g.style.fontSize = (16 + Math.random() * 26) + 'px';
+  const dur = 14 + Math.random() * 12;
+  g.style.animationDuration = dur + 's';
+  field.appendChild(g);
+  setTimeout(() => g.remove(), dur * 1000);
+}
+setInterval(spawnGlyph, 1400);
+for(let i = 0; i < 6; i++) setTimeout(spawnGlyph, i * 500);
+
+/* ---------- 2c. PARALLAX BACKGROUND MOVEMENT (mouse-driven, subtle) ---------- */
+const blobField = document.getElementById('blobField');
+const ringField = document.getElementById('ringField');
+document.addEventListener('mousemove', e => {
+  const nx = (e.clientX / window.innerWidth - 0.5); // -0.5..0.5
+  const ny = (e.clientY / window.innerHeight - 0.5);
+  blobField.style.transform = `translate(${nx * 18}px, ${ny * 18}px)`;
+  ringField.style.transform = `translate(${nx * -12}px, ${ny * -12}px)`;
+});
+
+/* ---------- 3. SOUND EFFECT PLACEHOLDERS ----------
+   Lightweight WebAudio beeps stand in for real SFX files.
+   Swap the oscillator calls below for <audio> playback once
+   real assets (correct.mp3 / wrong.mp3 / win.mp3) are available. */
+let audioCtx = null;
+function getAudioCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  return audioCtx;
+}
+function playTone(freq, duration = 0.12, type = 'sine'){
+  try{
+    const ac = getAudioCtx();
+    if(!ac) return;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.06, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+    osc.connect(gain).connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + duration);
+  }catch(e){ /* audio unsupported — fail silently, purely cosmetic */ }
+}
+let soundMuted = false; // mute/unmute toggle state, guards every sfx call below
+function sfxCorrect(){ if(!soundMuted) playTone(880, 0.14, 'triangle'); } // TODO: replace with correct.mp3
+function sfxWrong(){ if(!soundMuted) playTone(160, 0.2, 'sawtooth'); }    // TODO: replace with wrong.mp3
+function sfxWin(){ if(!soundMuted){ playTone(660, 0.16, 'triangle'); setTimeout(() => playTone(990, 0.22, 'triangle'), 140); } } // TODO: replace with win.mp3
+function sfxHover(){ if(!soundMuted) playTone(520, 0.05, 'sine'); }
+function sfxBonus(){ if(!soundMuted){ playTone(440, 0.1, 'square'); setTimeout(() => playTone(660, 0.14, 'square'), 90); } }
+function sfxDragonRoar(){
+  if(soundMuted) return;
+  playTone(70, 0.5, 'sawtooth');
+  setTimeout(() => playTone(55, 0.6, 'sawtooth'), 120);
+  setTimeout(() => playTone(90, 0.4, 'square'), 280);
+}
+function sfxBlessing(){ if(!soundMuted){ playTone(520, 0.12, 'triangle'); setTimeout(() => playTone(780, 0.12, 'triangle'), 100); setTimeout(() => playTone(1040, 0.18, 'triangle'), 200); } }
+function sfxChest(){ if(!soundMuted){ playTone(600, 0.08, 'square'); setTimeout(() => playTone(900, 0.1, 'square'), 80); setTimeout(() => playTone(1200, 0.16, 'triangle'), 160); } }
+function sfxBossHit(){ if(!soundMuted) playTone(120, 0.18, 'sawtooth'); }
+function sfxBossDefeat(){ if(!soundMuted){ playTone(660, 0.12, 'triangle'); setTimeout(() => playTone(880, 0.12, 'triangle'), 110); setTimeout(() => playTone(1100, 0.2, 'triangle'), 220); } }
+function sfxBossLaugh(){ if(!soundMuted){ playTone(200, 0.1, 'square'); setTimeout(() => playTone(160, 0.1, 'square'), 100); setTimeout(() => playTone(120, 0.16, 'square'), 200); } }
+function sfxPortal(){ if(!soundMuted){ playTone(1400, 0.1, 'sine'); setTimeout(() => playTone(1800, 0.14, 'sine'), 90); } }
+
+const muteBtn = el('muteBtn');
+muteBtn.addEventListener('click', () => {
+  soundMuted = !soundMuted;
+  muteBtn.textContent = soundMuted ? '🔇' : '🔊';
+  muteBtn.classList.toggle('muted', soundMuted);
+});
+// button-hover chirp on every .btn / .chip / .ans-btn (delegated so it also covers buttons added later)
+document.addEventListener('mouseover', e => {
+  if(e.target.closest && e.target.closest('.btn, .chip, .ans-btn')) sfxHover();
+});
+
+/* ---------- 4. QUESTION BANK (45 TOTAL: 15 EASY / 15 MEDIUM / 15 HARD) ---------- */
+const QUESTION_BANK = {
+  easy: [
+    { question: "NOT(1) = 0", answer: true },
+    { question: "NOT(0) = 1", answer: true },
+    { question: "1 AND 0 = 0", answer: true },
+    { question: "1 AND 1 = 1", answer: true },
+    { question: "0 AND 0 = 0", answer: true },
+    { question: "1 OR 0 = 1", answer: true },
+    { question: "0 OR 0 = 0", answer: true },
+    { question: "0 OR 1 = 0", answer: false },
+    { question: "1 AND 0 = 1", answer: false },
+    { question: "NOT(1) = 1", answer: false },
+    { question: "1 XOR 1 = 0", answer: true },
+    { question: "1 XOR 0 = 1", answer: true },
+    { question: "0 XOR 0 = 1", answer: false },
+    { question: "1 AND 1 = 0", answer: false },
+    { question: "0 OR 0 = 1", answer: false }
+  ],
+  medium: [
+    { question: "(1 AND 0) OR 1 = 1", answer: true },
+    { question: "(1 OR 0) AND 0 = 0", answer: true },
+    { question: "NOT(1 AND 0) = 1", answer: true },
+    { question: "NOT(0 OR 0) = 1", answer: true },
+    { question: "1 NAND 1 = 0", answer: true },
+    { question: "1 NAND 0 = 1", answer: true },
+    { question: "0 NOR 0 = 1", answer: true },
+    { question: "1 NOR 0 = 0", answer: true },
+    { question: "(1 AND 1) OR 0 = 0", answer: false },
+    { question: "(0 OR 0) AND 1 = 1", answer: false },
+    { question: "NOT(1 OR 0) = 1", answer: false },
+    { question: "1 NAND 1 = 1", answer: false },
+    { question: "0 NOR 1 = 1", answer: false },
+    { question: "(NOT 0) AND 1 = 1", answer: true },
+    { question: "(NOT 1) OR 0 = 1", answer: false }
+  ],
+  hard: [
+    { question: "De Morgan's: NOT(A AND B) = (NOT A) OR (NOT B)", answer: true },
+    { question: "De Morgan's: NOT(A OR B) = (NOT A) AND (NOT B)", answer: true },
+    { question: "Distributive: A AND (B OR C) = (A AND B) OR (A AND C)", answer: true },
+    { question: "Absorption: A OR (A AND B) = A", answer: true },
+    { question: "Absorption: A AND (A OR B) = A", answer: true },
+    { question: "Complement: A OR (NOT A) = 1", answer: true },
+    { question: "Complement: A AND (NOT A) = 0", answer: true },
+    { question: "A XOR A = 0", answer: true },
+    { question: "A XOR (NOT A) = 1", answer: true },
+    { question: "(1 AND 0) OR (1 AND 1) = 1", answer: true },
+    { question: "NOT(1 AND (0 OR 1)) = 0", answer: true },
+    { question: "Absorption variant: A OR ((NOT A) AND B) = A OR B", answer: true },
+    { question: "De Morgan's: NOT(A AND B) = (NOT A) AND (NOT B)", answer: false },
+    { question: "A AND (A OR B) = B, for all A, B", answer: false },
+    { question: "(1 OR 0) AND (0 OR 0) = 1", answer: false }
+  ]
+};
+
+// Per-difficulty draw queues so questions never repeat until the whole bank is used.
+const drawQueues = { easy: [], medium: [], hard: [] };
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function drawQuestion(difficulty){
+  if(drawQueues[difficulty].length === 0){
+    // bank exhausted (or first run) — reshuffle a fresh pass
+    drawQueues[difficulty] = shuffle(QUESTION_BANK[difficulty].map((_, idx) => idx));
+  }
+  const idx = drawQueues[difficulty].pop();
+  const q = QUESTION_BANK[difficulty][idx];
+  return { expr: q.question, answer: q.answer ? "1" : "0" };
+}
+
+/* ---------- 5. GAME STATE ---------- */
+let state = {
+  p1: 'PLAYER_1', p2: 'PLAYER_2',
+  score1: 0, score2: 0, streak1: 0, streak2: 0,
+  turn: 1, difficulty: 'easy', roundsPerPlayer: 8,
+  round1: 0, round2: 0,
+  timer: null, timeLeft: 100,
+  current: null, locked: false,
+  // ---------- UI/UX UPGRADE: XP / combo / achievements / stats ----------
+  xp: 0, level: 1,
+  questionStart: 0,
+  stats: {
+    correct: 0, wrong: 0, responseTimes: [], longestStreak: 0, bonusPoints: 0
+  },
+  unlockedAchievements: new Set(),
+  // ---------- PREMIUM UPGRADE LAYER: dragon / chests / bosses / portals ----------
+  currentIsPortal: false,
+  dragonCinematicDelay: 0,
+  chestsOpened: 0,
+  chestsMax: 4,
+  bossMarks: new Set(),   // question-count checkpoints where a boss has already appeared
+  portalMarks: new Set()  // question-count checkpoints reserved as Magic Portal trials
+};
+
+/* ---------- XP / LEVEL SYSTEM ---------- */
+const XP_PER_LEVEL = 100;
+function addXP(amount){
+  state.xp += amount;
+  const newLevel = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+  const fill = el('xpFill');
+  if(fill){
+    const pct = (state.xp % XP_PER_LEVEL);
+    fill.style.width = pct + '%';
+  }
+  const badge = el('levelBadge');
+  if(newLevel !== state.level && badge){
+    state.level = newLevel;
+    badge.textContent = 'LV. ' + state.level;
+    badge.classList.remove('levelup'); void badge.offsetWidth; badge.classList.add('levelup');
+    showAchievement('⬆', `LEVEL UP — NOW LEVEL ${state.level}`);
+  } else if(badge){
+    badge.textContent = 'LV. ' + state.level;
+  }
+}
+
+/* ---------- COMBO MULTIPLIER (based on the active player's current streak) ---------- */
+function comboMultiplier(streak){ return 1 + Math.min(Math.floor(streak / 2), 4); } // caps at x5
+function updateCombo(streak){
+  const tag = el('comboTag');
+  if(!tag) return;
+  const mult = comboMultiplier(streak);
+  if(mult > 1){
+    tag.textContent = `🔥 COMBO x${mult}`;
+    tag.classList.add('show');
+    tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop');
+  } else {
+    tag.classList.remove('show');
+  }
+}
+
+/* ---------- ACHIEVEMENT POPUPS ---------- */
+function showAchievement(icon, text){
+  const layer = el('achievementLayer');
+  const card = document.createElement('div');
+  card.className = 'achievement';
+  card.innerHTML = `<span class="ico">${icon}</span><span>${text}</span>`;
+  layer.appendChild(card);
+  setTimeout(() => card.remove(), 3100);
+}
+function checkAchievements(streak, isFast){
+  if(streak === 3 && !state.unlockedAchievements.has('streak3')){
+    state.unlockedAchievements.add('streak3');
+    showAchievement('⚡', 'ACHIEVEMENT — 3-STREAK ONLINE');
+  }
+  if(streak === 5 && !state.unlockedAchievements.has('streak5')){
+    state.unlockedAchievements.add('streak5');
+    showAchievement('🏅', 'ACHIEVEMENT — PERFECT STREAK x5');
+  }
+  if(isFast && !state.unlockedAchievements.has('fast')){
+    state.unlockedAchievements.add('fast');
+    showAchievement('🚀', 'ACHIEVEMENT — SPEED DEMON');
+  }
+  if(state.stats.correct === 1 && !state.unlockedAchievements.has('first')){
+    state.unlockedAchievements.add('first');
+    showAchievement('✅', 'ACHIEVEMENT — FIRST SOLVE');
+  }
+}
+
+el('diffSelect').addEventListener('click', e => {
+  if(e.target.classList.contains('chip')){
+    [...el('diffSelect').children].forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    state.difficulty = e.target.dataset.diff;
+  }
+});
+el('roundSelect').addEventListener('click', e => {
+  if(e.target.classList.contains('chip')){
+    [...el('roundSelect').children].forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    state.roundsPerPlayer = parseInt(e.target.dataset.rounds, 10);
+  }
+});
+
+el('startBtn').addEventListener('click', () => {
+  state.p1 = el('p1name').value.trim() || 'PLAYER_1';
+  state.p2 = el('p2name').value.trim() || 'PLAYER_2';
+  el('disp1name').textContent = state.p1.toUpperCase();
+  el('disp2name').textContent = state.p2.toUpperCase();
+
+  // ---------- Boss Battle checkpoints (25% / 50% / 75% / 100% of the match) ----------
+  const total = state.roundsPerPlayer * 2;
+  const rawMarks = [Math.round(total * 0.25), Math.round(total * 0.5), Math.round(total * 0.75), total];
+  state.bossMarks = new Set(rawMarks.filter(m => m > 0));
+
+  // ---------- Magic Portal trials: exactly two random ordinary questions ----------
+  const candidates = [];
+  for(let i = 1; i < total; i++){ if(!state.bossMarks.has(i)) candidates.push(i); }
+  state.portalMarks = new Set(shuffle(candidates).slice(0, 2));
+
+  // smooth cross-fade/slide transition: setup screen out, game screen in
+  const setupEl = el('setup');
+  setupEl.classList.add('screen-anim-out');
+  setTimeout(() => {
+    setupEl.style.display = 'none';
+    setupEl.classList.remove('screen-anim-out');
+    el('game').style.display = 'block';
+    el('game').classList.add('screen-anim-in');
+    setTimeout(() => el('game').classList.remove('screen-anim-in'), 550);
+    nextQuestion();
+  }, 320);
+});
+
+function currentPlayerName(){ return state.turn === 1 ? state.p1 : state.p2; }
+
+function bumpScore(cardScoreEl){
+  cardScoreEl.classList.remove('bump');
+  void cardScoreEl.offsetWidth; // restart animation reliably
+  cardScoreEl.classList.add('bump');
+}
+
+function updateScoreboard(){
+  el('score1').textContent = state.score1;
+  el('score2').textContent = state.score2;
+  el('streak1').textContent = 'streak: ' + state.streak1;
+  el('streak2').textContent = 'streak: ' + state.streak2;
+  el('round1disp').textContent = `round: ${Math.min(state.round1 + 1, state.roundsPerPlayer)}/${state.roundsPerPlayer}`;
+  el('round2disp').textContent = `round: ${Math.min(state.round2 + 1, state.roundsPerPlayer)}/${state.roundsPerPlayer}`;
+  el('card1').classList.toggle('turn', state.turn === 1);
+  el('card2').classList.toggle('turn', state.turn === 2);
+}
+
+function totalRoundsDone(){ return state.round1 + state.round2; }
+function totalRoundsNeeded(){ return state.roundsPerPlayer * 2; }
+
+/* ---------- TERMINAL TYPING EFFECT: types the expression one letter at a time ---------- */
+let typeTimer = null;
+function typeExpression(exprEl, text){
+  clearInterval(typeTimer);
+  exprEl.textContent = '';
+  exprEl.classList.add('typing');
+  let i = 0;
+  typeTimer = setInterval(() => {
+    exprEl.textContent = text.slice(0, i + 1);
+    i++;
+    if(i >= text.length){
+      clearInterval(typeTimer);
+      exprEl.classList.remove('typing');
+    }
+  }, 18);
+}
+
+function nextQuestion(){
+  state.locked = false;
+  updateScoreboard();
+
+  // ---------- Boss Battle checkpoint (25% / 50% / 75% / 100% of the match) ----------
+  // Checked before the bonus round so the final (100%) boss — Logic King — still appears.
+  const doneCount = totalRoundsDone();
+  if(state.bossMarks.has(doneCount)){
+    state.bossMarks.delete(doneCount);
+    return startBossBattle();
+  }
+
+  if(state.round1 >= state.roundsPerPlayer && state.round2 >= state.roundsPerPlayer){
+    return startBonusRound();
+  }
+
+  // ensure current player still has rounds left; alternate turn to player who needs it
+  if(state.turn === 1 && state.round1 >= state.roundsPerPlayer) state.turn = 2;
+  if(state.turn === 2 && state.round2 >= state.roundsPerPlayer) state.turn = 1;
+
+  // ---------- Magic Portal trial (exactly two per match) ----------
+  const upcoming = doneCount + 1;
+  if(state.portalMarks.has(upcoming)){
+    state.portalMarks.delete(upcoming);
+    state.currentIsPortal = true;
+    return openPortalCinematic(showQuestionCard);
+  }
+
+  showQuestionCard();
+}
+
+function showQuestionCard(){
+  state.current = drawQuestion(state.difficulty);
+
+  const exprEl = el('exprText');
+  // brief digital glitch as the old question is swapped out, then type the new one in like a terminal
+  exprEl.classList.add('glitching');
+  setTimeout(() => {
+    exprEl.classList.remove('glitching');
+    typeExpression(exprEl, state.current.expr);
+  }, 220);
+
+  const portalTag = state.currentIsPortal ? ' :: 🌀 PORTAL TRIAL' : '';
+  el('qLabel').textContent = `QUESTION ${totalRoundsDone() + 1} / ${totalRoundsNeeded()} :: ${currentPlayerName().toUpperCase()} — TRUE OR FALSE?${portalTag}`;
+  el('qProg').textContent = `Q ${totalRoundsDone() + 1}/${totalRoundsNeeded()}`;
+
+  const diffTag = el('diffTag');
+  diffTag.textContent = state.difficulty.toUpperCase();
+  diffTag.className = 'diff-tag ' + state.difficulty;
+
+  [...document.querySelectorAll('.ans-btn')].forEach(b => { b.classList.remove('correct', 'wrong'); b.disabled = false; });
+  updateCombo(state.turn === 1 ? state.streak1 : state.streak2);
+  updateScoreboard();
+
+  // ---------- 🎯 Free Pass (treasure chest reward): auto-solve this question ----------
+  if(freePassActive[state.turn]){
+    freePassActive[state.turn] = false;
+    clearInterval(state.timer);
+    state.questionStart = performance.now();
+    el('timerFill').style.width = '100%';
+    document.querySelectorAll('.ans-btn').forEach(b => b.disabled = true);
+    showCinematicText('🎯 FREE PASS', `${currentPlayerName().toUpperCase()} auto-solves this one!`);
+    setTimeout(() => handleAnswer(state.current.answer), 900);
+    return;
+  }
+
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timer);
+  state.questionStart = performance.now(); // marks when this question became answerable
+  const frozen = freezeActive[state.turn];
+  if(frozen){
+    freezeActive[state.turn] = false;
+    showCinematicText('🔥 CLEANSING FIRE', 'Time flow slowed for this question');
+  }
+  state.timeLeft = 100;
+  const fill = el('timerFill');
+  fill.style.width = '100%';
+  fill.classList.remove('critical');
+  // 200 ticks x 100ms = 20s total to answer (previously ~6.4s — extended per feedback)
+  // Cleansing Fire blessing/reward drains the bar more slowly, effectively granting extra time.
+  const tick = frozen ? 0.3 : 0.5;
+  state.timer = setInterval(() => {
+    state.timeLeft -= tick;
+    if(state.timeLeft <= 0){
+      state.timeLeft = 0;
+      clearInterval(state.timer);
+      handleAnswer(null);
+      return;
+    }
+    fill.style.width = state.timeLeft + '%';
+    // last 3 seconds of the 20s timer -> pulse critical warning
+    fill.classList.toggle('critical', state.timeLeft <= 15);
+  }, 100);
+}
+
+document.querySelectorAll('.ans-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(state.locked) return;
+    handleAnswer(btn.dataset.val, btn);
+  });
+});
+
+function flash(type){
+  const f = el('flash');
+  f.className = 'flash ' + type;
+  setTimeout(() => { f.className = 'flash'; }, 400);
+}
+
+function log(feedId, text, ok){
+  const f = el(feedId);
+  const d = document.createElement('div');
+  d.className = ok ? 'ok' : 'bad';
+  d.innerHTML = (ok ? '[OK] ' : '[ERR] ') + text; // innerHTML so inline fast/combo badge tags render
+  f.prepend(d);
+  // keep feed from growing unbounded (minor memory cleanup)
+  while(f.children.length > 40) f.removeChild(f.lastChild);
+}
+
+function handleAnswer(val){
+  if(state.locked) return;
+  state.locked = true;
+  clearInterval(state.timer);
+  const correct = state.current.answer;
+  let isCorrect = val === correct;
+  const player = state.turn; // capture before we flip turns below
+
+  // ---------- 🎲 Lucky Roll: a wrong/timeout answer is auto-corrected ----------
+  let luckySaved = false;
+  if(!isCorrect && luckyActive[player]){
+    luckyActive[player] = false;
+    isCorrect = true;
+    luckySaved = true;
+  }
+
+  // response-time tracking (used for fast-answer bonus + avg response time stat)
+  const responseSec = (performance.now() - state.questionStart) / 1000;
+  const isFast = val !== null && responseSec <= 4; // answered within 4s of question appearing
+  if(val !== null) state.stats.responseTimes.push(responseSec);
+
+  document.querySelectorAll('.ans-btn').forEach(b => {
+    b.disabled = true;
+    if(b.dataset.val === correct) b.classList.add(luckySaved ? 'wrong' : 'correct');
+    else if(b.dataset.val === val && !isCorrect) b.classList.add('wrong');
+  });
+
+  const pname = currentPlayerName();
+  const scoreCardEl = state.turn === 1 ? el('score1') : el('score2');
+  let shieldSaved = false;
+
+  if(isCorrect){
+    const streak = state.turn === 1 ? ++state.streak1 : ++state.streak2;
+    const mult = comboMultiplier(streak);
+    const fastBonus = isFast ? 5 : 0;
+    let gained = 10 * mult + fastBonus;
+
+    // ---------- 🪜 Golden Multiplier: doubles this correct answer's points ----------
+    if(doubleActive[player]){ doubleActive[player] = false; gained *= 2; }
+    // ---------- 🌀 Magic Portal bonus ----------
+    if(state.currentIsPortal) gained += 15;
+
+    if(state.turn === 1){ state.score1 += gained; state.round1++; }
+    else { state.score2 += gained; state.round2++; }
+    state.stats.correct++;
+    state.stats.bonusPoints += (gained - 10) > 0 ? (gained - 10) : 0;
+    state.stats.longestStreak = Math.max(state.stats.longestStreak, streak);
+    addXP(10 + fastBonus);
+    updateCombo(streak);
+    checkAchievements(streak, isFast);
+    flash('ok');
+    sfxCorrect();
+    const fastTag = isFast ? ' <span class="fast-badge">⚡ FAST +5</span>' : '';
+    const comboTagTxt = mult > 1 ? ` <span class="streak-fire">🔥 x${mult}</span>` : '';
+    const luckyTag = luckySaved ? ' <span class="fast-badge">🎲 LUCKY SAVE</span>' : '';
+    const doubleTag = gained >= 20 * mult + fastBonus ? ' <span class="streak-fire">🪜 x2</span>' : '';
+    const portalTag = state.currentIsPortal ? ' <span class="streak-fire">🌀 PORTAL +15</span>' : '';
+    log('feed', `${pname.toUpperCase()} solved "${state.current.expr}" [+${gained}]${fastTag}${comboTagTxt}${luckyTag}${doubleTag}${portalTag}`, true);
+    if(state.currentIsPortal) closePortalCinematic();
+    if(mult >= 3) burstComboSparks();
+    chargeDragon(player);
+  } else {
+    // ---------- 🛡 Dragon Shield: absorbs this wrong answer's penalty ----------
+    if(shieldActive[player]){
+      shieldActive[player] = false;
+      shieldSaved = true;
+      if(state.turn === 1) state.round1++; else state.round2++;
+      log('feed', `${pname.toUpperCase()} was WRONG on "${state.current.expr}" but 🛡 DRAGON SHIELD absorbed it — streak preserved!`, true);
+    } else {
+      if(state.turn === 1){ state.streak1 = 0; state.round1++; }
+      else { state.streak2 = 0; state.round2++; }
+      log('feed', `${pname.toUpperCase()} failed "${state.current.expr}" (answer: ${correct === '1' ? 'TRUE' : 'FALSE'})`, false);
+      const wrapEl = document.querySelector('.wrap');
+      wrapEl.classList.add('shake-fx');
+      setTimeout(() => wrapEl.classList.remove('shake-fx'), 500);
+    }
+    state.stats.wrong++;
+    updateCombo(shieldSaved ? (state.turn === 1 ? state.streak1 : state.streak2) : 0);
+    flash('bad');
+    sfxWrong();
+    if(state.currentIsPortal) closePortalCinematic();
+  }
+  updateScoreboard();
+  if(isCorrect) bumpScore(scoreCardEl);
+
+  state.currentIsPortal = false;
+  state.turn = state.turn === 1 ? 2 : 1;
+
+  // random chance to spawn a treasure chest after any answered question (capped per match)
+  maybeSpawnChest();
+
+  const delay = state.dragonCinematicDelay > 0 ? state.dragonCinematicDelay : 1100;
+  state.dragonCinematicDelay = 0;
+  setTimeout(nextQuestion, delay);
+}
+
+/* =====================================================================
+   5b. GUARDIAN DRAGON OF LOGIC — signature feature.
+   A shared Logic Energy meter fills 20% per correct answer (either
+   player). At 100% the dragon awakens with a full cinematic sequence
+   and grants a random blessing to whoever triggered it.
+   ===================================================================== */
+let dragonEnergy = 0;
+let dragonBusy = false;
+const shieldActive   = {1:false, 2:false};
+const doubleActive   = {1:false, 2:false};
+const freezeActive   = {1:false, 2:false};
+const luckyActive    = {1:false, 2:false};
+const freePassActive = {1:false, 2:false};
+
+function burstComboSparks(){
+  const tag = el('comboTag');
+  if(!tag) return;
+  const rect = tag.getBoundingClientRect();
+  const layer = el('chestLayer');
+  for(let i = 0; i < 8; i++){
+    const s = document.createElement('div');
+    s.className = 'chest-sparkle';
+    const size = 4 + Math.random() * 5;
+    s.style.width = size + 'px'; s.style.height = size + 'px';
+    s.style.left = (rect.left + rect.width / 2) + 'px';
+    s.style.top = (rect.top + rect.height / 2) + 'px';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 26 + Math.random() * 30;
+    s.style.setProperty('--sx', Math.cos(angle) * dist + 'px');
+    s.style.setProperty('--sy', Math.sin(angle) * dist + 'px');
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 800);
+  }
+}
+
+function showCinematicText(main, sub){
+  const layer = el('cinematicText');
+  layer.innerHTML = `<div class="cine-line">${main}</div>${sub ? `<div class="cine-line sub">${sub}</div>` : ''}`;
+  setTimeout(() => { layer.innerHTML = ''; }, 2650);
+}
+
+const DRAGON_BLESSINGS = [
+  { icon:'🐉', label:"DRAGON'S LEAP", sub:'+80 instant points', apply(p){ if(p === 1) state.score1 += 80; else state.score2 += 80; updateScoreboard(); } },
+  { icon:'🛡', label:'DRAGON SHIELD', sub:"your next wrong answer is forgiven", apply(p){ shieldActive[p] = true; } },
+  { icon:'🔥', label:'CLEANSING FIRE', sub:'your next question timer is slowed', apply(p){ freezeActive[p] = true; } },
+  { icon:'🪜', label:'GOLDEN MULTIPLIER', sub:'your next correct answer scores double', apply(p){ doubleActive[p] = true; } },
+  { icon:'🎲', label:'LUCKY ROLL', sub:'your next wrong answer auto-corrects', apply(p){ luckyActive[p] = true; } },
+  { icon:'✨', label:'+100 XP SURGE', sub:'bonus experience granted', apply(p){ addXP(100); } }
+];
+
+function chargeDragon(player){
+  if(dragonBusy) return;
+  dragonEnergy = Math.min(100, dragonEnergy + 20);
+  const fillEl = el('dragonFill');
+  const pctEl = el('dragonPct');
+  if(fillEl){ fillEl.style.width = dragonEnergy + '%'; fillEl.classList.toggle('full', dragonEnergy >= 100); }
+  if(pctEl) pctEl.textContent = dragonEnergy + '%';
+  if(dragonEnergy >= 100) unleashDragon(player);
+}
+
+function spawnDragonParticles(overlay){
+  for(let i = 0; i < 3; i++){
+    const s = document.createElement('div');
+    s.className = 'dragon-smoke';
+    const size = 20 + Math.random() * 30;
+    s.style.width = size + 'px'; s.style.height = size + 'px';
+    s.style.left = (10 + Math.random() * 80) + '%';
+    s.style.top = (10 + Math.random() * 50) + '%';
+    overlay.appendChild(s);
+    setTimeout(() => s.remove(), 1700);
+  }
+  for(let i = 0; i < 5; i++){
+    const em = document.createElement('div');
+    em.className = 'dragon-ember';
+    const size = 4 + Math.random() * 6;
+    em.style.width = size + 'px'; em.style.height = size + 'px';
+    em.style.left = (10 + Math.random() * 80) + '%';
+    em.style.top = (15 + Math.random() * 45) + '%';
+    em.style.setProperty('--ex', (Math.random() * 60 - 30) + 'px');
+    em.style.setProperty('--ey', (-40 - Math.random() * 40) + 'px');
+    overlay.appendChild(em);
+    setTimeout(() => em.remove(), 1100);
+  }
+}
+
+function unleashDragon(beneficiary){
+  dragonBusy = true;
+  dragonEnergy = 0;
+  clearInterval(state.timer); // pause any stray timer during the cinematic
+
+  const overlay = el('dragonOverlay');
+  overlay.innerHTML = `<div class="lightning flash1"></div><div class="lightning flash2"></div><div class="dragon-fly"><span class="dragon-wing">🐉</span></div>`;
+  overlay.classList.add('on');
+  const wrapEl = document.querySelector('.wrap');
+  wrapEl.classList.add('shake-fx');
+  setTimeout(() => wrapEl.classList.remove('shake-fx'), 500);
+  sfxDragonRoar();
+
+  let bursts = 0;
+  const emberInt = setInterval(() => {
+    spawnDragonParticles(overlay);
+    bursts++;
+    if(bursts > 9) clearInterval(emberInt);
+  }, 220);
+
+  setTimeout(() => {
+    const blessing = rand(DRAGON_BLESSINGS);
+    blessing.apply(beneficiary);
+    const name = beneficiary === 1 ? state.p1 : state.p2;
+    showCinematicText(`${blessing.icon} ${blessing.label}`, `${name.toUpperCase()} — ${blessing.sub}`);
+    showAchievement(blessing.icon, `DRAGON BLESSING — ${blessing.label}`);
+    sfxBlessing();
+  }, 1600);
+
+  setTimeout(() => {
+    overlay.classList.remove('on');
+    overlay.innerHTML = '';
+    const fillEl = el('dragonFill');
+    const pctEl = el('dragonPct');
+    if(fillEl){ fillEl.style.width = '0%'; fillEl.classList.remove('full'); }
+    if(pctEl) pctEl.textContent = '0%';
+    dragonBusy = false;
+  }, 3400);
+
+  state.dragonCinematicDelay = 3600; // hold the next question until the cinematic finishes
+}
+
+/* =====================================================================
+   5c. MYSTERY TREASURE CHESTS
+   Chests appear at random after an answered question (capped per
+   match). Clicking one opens it with sparkles and grants a reward to
+   whichever player is up next.
+   ===================================================================== */
+const CHEST_REWARDS = [
+  { icon:'🎯', label:'FREE PASS', sub:'next question auto-solved', apply(p){ freePassActive[p] = true; } },
+  { icon:'🛡', label:'DRAGON SHIELD', sub:'next wrong answer forgiven', apply(p){ shieldActive[p] = true; } },
+  { icon:'✨', label:'+40 XP', sub:'bonus experience', apply(){ addXP(40); } },
+  { icon:'🪜', label:'GOLDEN MULTIPLIER', sub:'next correct answer scores double', apply(p){ doubleActive[p] = true; } },
+  { icon:'🔥', label:'TIME FREEZE', sub:'next question timer slowed', apply(p){ freezeActive[p] = true; } },
+  { icon:'🎲', label:'LUCKY DICE', sub:'next wrong answer auto-corrects', apply(p){ luckyActive[p] = true; } },
+  { icon:'⚡', label:'COMBO BOOST', sub:'streak +2', apply(p){ if(p === 1) state.streak1 += 2; else state.streak2 += 2; updateCombo(p === 1 ? state.streak1 : state.streak2); } },
+  { icon:'💰', label:'TREASURE COINS', sub:'+50 points', apply(p){ if(p === 1) state.score1 += 50; else state.score2 += 50; updateScoreboard(); } }
+];
+
+function maybeSpawnChest(){
+  if(dragonBusy || el('bossArena').classList.contains('on')) return;
+  if(state.chestsOpened >= state.chestsMax) return;
+  if(Math.random() > 0.22) return; // ~22% chance per answered question
+  spawnChest();
+}
+
+function spawnChest(){
+  const layer = el('chestLayer');
+  const chest = document.createElement('div');
+  chest.className = 'chest';
+  chest.innerHTML = `📦<div class="chest-label">MYSTERY CHEST</div>`;
+  const left = 10 + Math.random() * 74;
+  const top = 20 + Math.random() * 52;
+  chest.style.left = left + 'vw';
+  chest.style.top = top + 'vh';
+  layer.appendChild(chest);
+  const expire = setTimeout(() => { if(chest.parentNode) chest.remove(); }, 6000);
+  chest.addEventListener('click', () => { clearTimeout(expire); openChest(chest, left, top); });
+}
+
+function openChest(chest, left, top){
+  if(state.chestsOpened >= state.chestsMax){ chest.remove(); return; }
+  state.chestsOpened++;
+  chest.classList.add('opened');
+  sfxChest();
+
+  const layer = el('chestLayer');
+  for(let i = 0; i < 10; i++){
+    const s = document.createElement('div');
+    s.className = 'chest-sparkle';
+    const size = 4 + Math.random() * 5;
+    s.style.width = size + 'px'; s.style.height = size + 'px';
+    s.style.left = left + 'vw'; s.style.top = top + 'vh';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 30 + Math.random() * 40;
+    s.style.setProperty('--sx', Math.cos(angle) * dist + 'px');
+    s.style.setProperty('--sy', Math.sin(angle) * dist + 'px');
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 800);
+  }
+
+  const reward = rand(CHEST_REWARDS);
+  const beneficiary = state.turn; // whoever is up next benefits
+  reward.apply(beneficiary);
+  const beneficiaryName = beneficiary === 1 ? state.p1 : state.p2;
+
+  const popup = document.createElement('div');
+  popup.className = 'chest-reward-popup';
+  popup.innerHTML = `<div class="cr-title">TREASURE FOUND — ${beneficiaryName.toUpperCase()}</div><div class="cr-val">${reward.icon} ${reward.label}</div>`;
+  document.body.appendChild(popup);
+  setTimeout(() => popup.remove(), 2400);
+
+  setTimeout(() => { if(chest.parentNode) chest.remove(); }, 550);
+}
+
+/* =====================================================================
+   5d. BOSS BATTLES — triggered at 25% / 50% / 75% / 100% match progress.
+   Pauses the normal flow, asks one hard question in a dedicated arena.
+   ===================================================================== */
+const BOSS_LIST = [
+  { name: 'DRAGON LORD', emoji: '🐲' },
+  { name: 'BOOLEAN DEMON', emoji: '👹' },
+  { name: 'AI GUARDIAN', emoji: '🤖' },
+  { name: 'LOGIC KING', emoji: '👑' }
+];
+let bossEncounterIndex = 0;
+
+function startBossBattle(){
+  clearInterval(state.timer);
+  const boss = BOSS_LIST[Math.min(bossEncounterIndex, BOSS_LIST.length - 1)];
+  bossEncounterIndex++;
+  const q = drawQuestion('hard');
+  state.bossQuestion = q;
+  state.bossCurrent = boss;
+  const fighter = currentPlayerName();
+
+  const arena = el('bossArena');
+  arena.innerHTML = `
+    <div class="boss-card">
+      <div class="boss-eyebrow">⚔ BOSS BATTLE — ${fighter.toUpperCase()} VS.</div>
+      <div class="boss-emoji" id="bossEmoji">${boss.emoji}</div>
+      <div class="boss-name">${boss.name}</div>
+      <div class="boss-hp-wrap">
+        <div class="boss-hp-label">BOSS INTEGRITY</div>
+        <div class="boss-hp"><div class="boss-hp-fill" id="bossHpFill" style="width:100%"></div></div>
+      </div>
+      <div class="boss-expr" id="bossExpr">${q.expr}</div>
+      <div class="boss-answers">
+        <button class="boss-ans-btn" data-val="1">TRUE</button>
+        <button class="boss-ans-btn" data-val="0">FALSE</button>
+      </div>
+      <div class="boss-result" id="bossResult"></div>
+    </div>
+  `;
+  arena.classList.add('on');
+  const wrapEl = document.querySelector('.wrap');
+  wrapEl.classList.add('shake-fx');
+  setTimeout(() => wrapEl.classList.remove('shake-fx'), 500);
+  sfxDragonRoar();
+
+  arena.querySelectorAll('.boss-ans-btn').forEach(btn => {
+    btn.addEventListener('click', () => resolveBossFight(btn.dataset.val));
+  });
+}
+
+function resolveBossFight(val){
+  const arena = el('bossArena');
+  arena.querySelectorAll('.boss-ans-btn').forEach(b => b.disabled = true);
+  const q = state.bossQuestion;
+  const boss = state.bossCurrent;
+  const isCorrect = val === q.answer;
+  const emojiEl = el('bossEmoji');
+  const hpFill = el('bossHpFill');
+  const resultEl = el('bossResult');
+  const beneficiary = state.turn;
+
+  if(isCorrect){
+    hpFill.style.width = '0%';
+    emojiEl.classList.add('hit');
+    sfxBossHit();
+    setTimeout(sfxBossDefeat, 300);
+    resultEl.innerHTML = `<span style="color:var(--green)">⚔ ${boss.name} DEFEATED! +10 BONUS, +100 XP</span>`;
+    if(beneficiary === 1) state.score1 += 10; else state.score2 += 10;
+    addXP(100);
+    showAchievement('⚔', `BOSS DEFEATED — ${boss.name}`);
+  } else {
+    emojiEl.classList.add('laugh');
+    sfxBossLaugh();
+    resultEl.innerHTML = `<span style="color:var(--red)">${boss.name} LAUGHS AT YOU — −5 PTS. Correct answer was ${q.answer === '1' ? 'TRUE' : 'FALSE'}</span>`;
+    if(beneficiary === 1) state.score1 = Math.max(0, state.score1 - 5); else state.score2 = Math.max(0, state.score2 - 5);
+  }
+  updateScoreboard();
+
+  setTimeout(() => {
+    const card = arena.querySelector('.boss-card');
+    card.classList.add('leaving');
+    setTimeout(() => {
+      arena.classList.remove('on');
+      arena.innerHTML = '';
+      nextQuestion();
+    }, 420);
+  }, 1700);
+}
+
+/* =====================================================================
+   5e. MAGIC PORTALS — exactly two ordinary questions per match are
+   reframed as portal trials with an open/teleport/close cinematic and
+   a bonus reward on success.
+   ===================================================================== */
+function openPortalCinematic(callback){
+  const overlay = el('portalOverlay');
+  overlay.innerHTML = `<div class="portal-ring"></div><div class="portal-label">🌀 A MAGIC PORTAL OPENS...</div>`;
+  overlay.classList.add('on');
+  sfxPortal();
+  setTimeout(() => {
+    const label = overlay.querySelector('.portal-label');
+    if(label) label.textContent = `${currentPlayerName().toUpperCase()} STEPS THROUGH...`;
+  }, 500);
+  setTimeout(() => {
+    overlay.classList.remove('on');
+    overlay.innerHTML = '';
+    callback();
+  }, 1300);
+}
+
+function closePortalCinematic(){
+  const overlay = el('portalOverlay');
+  overlay.innerHTML = `<div class="portal-ring closing"></div><div class="portal-label">🌀 THE PORTAL CLOSES</div>`;
+  overlay.classList.add('on');
+  sfxPortal();
+  setTimeout(() => { overlay.classList.remove('on'); overlay.innerHTML = ''; }, 750);
+}
+
+/* ---------- 6. BONUS ROUND: TRUTH TABLE BREACH ---------- */
+function startBonusRound(){
+  clearInterval(state.timer); // guard against a stray timer bleeding into the bonus round
+  const gameEl = el('game');
+  gameEl.classList.add('screen-anim-out');
+  setTimeout(() => {
+    gameEl.style.display = 'none';
+    gameEl.classList.remove('screen-anim-out');
+    el('bonus').style.display = 'block';
+    el('bonus').classList.add('screen-anim-in');
+    setTimeout(() => el('bonus').classList.remove('screen-anim-in'), 550);
+    sfxBonus();
+  }, 320);
+  state.turn = Math.random() < 0.5 ? 1 : 2;
+  const pname = currentPlayerName();
+  el('bonusTurnName').textContent = pname.toUpperCase();
+
+  const ops = ['AND', 'OR', 'XOR', 'NAND'];
+  const op = rand(ops);
+  function calc(a, b){
+    switch(op){
+      case 'AND': return a && b ? 1 : 0;
+      case 'OR': return a || b ? 1 : 0;
+      case 'XOR': return (a !== b) ? 1 : 0;
+      case 'NAND': return (a && b) ? 0 : 1;
+    }
+  }
+  const rows = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => ({ a, b, out: calc(a, b) }));
+  const missingIdx = Math.floor(Math.random() * 4);
+  state.bonusOp = op;
+  state.bonusRows = rows;
+  state.bonusMissing = missingIdx;
+
+  // header labels use the players' own names instead of generic "A" / "B"
+  const p1Label = state.p1.toUpperCase();
+  const p2Label = state.p2.toUpperCase();
+  let html = `<tr><th>${p1Label}</th><th>${p2Label}</th><th>${p1Label} ${op} ${p2Label}</th></tr>`;
+  rows.forEach((r, idx) => {
+    if(idx === missingIdx){
+      html += `<tr><td>${r.a}</td><td>${r.b}</td><td class="missing">
+        <select class="tt-select" id="ttSelect"><option value="">?</option><option value="0">0</option><option value="1">1</option></select>
+      </td></tr>`;
+    } else {
+      html += `<tr><td>${r.a}</td><td>${r.b}</td><td>${r.out}</td></tr>`;
+    }
+  });
+  el('bonusTable').innerHTML = html;
+
+  // re-enable submit in case this is a fresh session after restart
+  el('bonusSubmit').disabled = false;
+}
+
+let bonusHandled = false; // guards against double-submission from rapid clicks
+el('bonusSubmit').addEventListener('click', () => {
+  if(bonusHandled) return;
+  const sel = el('ttSelect');
+  if(!sel.value){ log('bonusFeed', 'NO INPUT DETECTED — SELECT A VALUE', false); return; }
+  bonusHandled = true;
+
+  const correct = String(state.bonusRows[state.bonusMissing].out);
+  const pname = currentPlayerName();
+  if(sel.value === correct){
+    if(state.turn === 1) state.score1 += 10; else state.score2 += 10;
+    flash('ok');
+    sfxCorrect();
+    log('bonusFeed', `${pname.toUpperCase()} patched the ${state.bonusOp} table correctly [+10]`, true);
+  } else {
+    flash('bad');
+    sfxWrong();
+    log('bonusFeed', `${pname.toUpperCase()} misfired — correct value was ${correct}`, false);
+  }
+  sel.disabled = true;
+  el('bonusSubmit').disabled = true;
+  setTimeout(endGame, 1400);
+});
+
+/* ---------- 7. GAME OVER + CELEBRATION ---------- */
+const VICTORY_LINES = [
+  'Winner Winner Chicken Dinner!',
+  '🔥 BOOYAH! 🔥',
+  'Mission Complete!',
+  'Logic Gates: Conquered.',
+  'Truth Table Champion!'
+];
+
+function endGame(){
+  const bonusEl = el('bonus');
+  bonusEl.classList.add('screen-anim-out');
+  setTimeout(() => {
+    bonusEl.style.display = 'none';
+    bonusEl.classList.remove('screen-anim-out');
+    el('gameover').style.display = 'block';
+    el('gameover').classList.add('screen-anim-in');
+    setTimeout(() => el('gameover').classList.remove('screen-anim-in'), 550);
+  }, 320);
+
+  let winner, isDraw = false;
+  if(state.score1 > state.score2) winner = state.p1;
+  else if(state.score2 > state.score1) winner = state.p2;
+  else { winner = 'SYSTEMS TIED'; isDraw = true; }
+
+  el('winnerText').textContent = isDraw ? `⚖️ ${winner} ⚖️` : `🏆 CONGRATULATIONS ${winner.toUpperCase()}! 🏆`;
+  el('victoryLine').textContent = isDraw ? 'A perfectly balanced truth table.' : rand(VICTORY_LINES);
+
+  const finalScores = el('finalScores');
+  finalScores.innerHTML = `
+    <div class="final-card ${state.score1 >= state.score2 && !isDraw ? 'win' : ''}">
+      <div class="fname">${state.p1.toUpperCase()}</div>
+      <div class="fscore">${state.score1}</div>
+    </div>
+    <div class="final-card ${state.score2 > state.score1 ? 'win' : ''}">
+      <div class="fname">${state.p2.toUpperCase()}</div>
+      <div class="fscore">${state.score2}</div>
+    </div>
+  `;
+
+  // ---------- SESSION STATISTICS ----------
+  const s = state.stats;
+  const totalAnswered = s.correct + s.wrong;
+  const accuracy = totalAnswered ? Math.round((s.correct / totalAnswered) * 100) : 0;
+  const avgResponse = s.responseTimes.length
+    ? (s.responseTimes.reduce((a, b) => a + b, 0) / s.responseTimes.length).toFixed(1)
+    : '0.0';
+  const statEntries = [
+    ['ACCURACY', accuracy + '%'],
+    ['CORRECT ANSWERS', s.correct],
+    ['WRONG ANSWERS', s.wrong],
+    ['AVG RESPONSE TIME', avgResponse + 's'],
+    ['LONGEST STREAK', s.longestStreak],
+    ['BONUS POINTS EARNED', s.bonusPoints]
+  ];
+  el('statsGrid').innerHTML = statEntries.map(([label, val], i) =>
+    `<div class="stat-box" style="animation-delay:${i * 0.06}s"><div class="slabel">${label}</div><div class="sval">${val}</div></div>`
+  ).join('');
+
+  sfxWin();
+  launchCelebration();
+}
+
+function launchCelebration(){
+  const layer = el('celebrateLayer');
+  layer.innerHTML = '';
+
+  // confetti — pastel accent colors only
+  for(let i = 0; i < 40; i++){
+    const c = document.createElement('div');
+    c.className = 'confetto';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = PASTELS[Math.floor(Math.random() * PASTELS.length)];
+    c.style.animationDuration = (1.4 + Math.random() * 1.4) + 's';
+    c.style.animationDelay = (Math.random() * 0.6) + 's';
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    layer.appendChild(c);
+  }
+
+  // floating sparkles
+  const sparkleChars = ['✦', '✧', '⋆', '✨'];
+  for(let i = 0; i < 14; i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    s.textContent = rand(sparkleChars);
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 90 + '%';
+    s.style.color = PASTELS[Math.floor(Math.random() * PASTELS.length)];
+    s.style.animationDelay = (Math.random() * 1.4) + 's';
+    layer.appendChild(s);
+  }
+
+  // firework bursts — small pastel particle bursts at random points
+  for(let i = 0; i < 3; i++){
+    setTimeout(() => spawnFirework(layer), i * 500);
+  }
+  setInterval(() => { if(el('gameover').style.display === 'block') spawnFirework(layer); }, 2200);
+
+  // floating crown flourish above the winner's name
+  const crown = document.createElement('div');
+  crown.className = 'float-crown';
+  crown.textContent = '👑';
+  crown.style.left = '50%';
+  crown.style.top = '4%';
+  crown.style.transform = 'translateX(-50%)';
+  layer.appendChild(crown);
+}
+
+function spawnFirework(layer){
+  const cx = 20 + Math.random() * 60;
+  const cy = 15 + Math.random() * 40;
+  const color = PASTELS[Math.floor(Math.random() * PASTELS.length)];
+  for(let i = 0; i < 12; i++){
+    const star = document.createElement('div');
+    star.className = 'fw-star';
+    const angle = (Math.PI * 2 * i) / 12;
+    const dist = 40 + Math.random() * 30;
+    star.style.left = cx + '%';
+    star.style.top = cy + '%';
+    star.style.background = color;
+    star.style.boxShadow = `0 0 6px ${color}`;
+    star.style.setProperty('--fx', Math.cos(angle) * dist + 'px');
+    star.style.setProperty('--fy', Math.sin(angle) * dist + 'px');
+    layer.appendChild(star);
+    setTimeout(() => star.remove(), 1000);
+  }
+}
+
+el('restartBtn').addEventListener('click', () => {
+  location.reload();
+});
+</script>
+</body>
+</html>
